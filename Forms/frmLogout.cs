@@ -8,11 +8,11 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-namespace hotelReservation.UserControls
+namespace hotelReservation.Forms
 {
-    public partial class ucCheckInOut : UserControl
+    public partial class frmLogout : Form
     {
-        public ucCheckInOut()
+        public frmLogout()
         {
             InitializeComponent();
         }

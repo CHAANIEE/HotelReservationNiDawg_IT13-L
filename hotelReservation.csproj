@@ -192,6 +192,12 @@
     <Compile Include="Forms\frmLogin.Designer.cs">
       <DependentUpon>frmLogin.cs</DependentUpon>
     </Compile>
+    <Compile Include="Forms\frmLogout.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\frmLogout.Designer.cs">
+      <DependentUpon>frmLogout.cs</DependentUpon>
+    </Compile>
     <Compile Include="Forms\frmMain.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -261,11 +267,17 @@
     <Compile Include="UserControls\ucBilling.Designer.cs">
       <DependentUpon>ucBilling.cs</DependentUpon>
     </Compile>
-    <Compile Include="UserControls\ucCheckInOut.cs">
+    <Compile Include="UserControls\ucCheckIn.cs">
       <SubType>UserControl</SubType>
     </Compile>
-    <Compile Include="UserControls\ucCheckInOut.Designer.cs">
-      <DependentUpon>ucCheckInOut.cs</DependentUpon>
+    <Compile Include="UserControls\ucCheckIn.Designer.cs">
+      <DependentUpon>ucCheckIn.cs</DependentUpon>
+    </Compile>
+    <Compile Include="UserControls\ucCheckOut.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="UserControls\ucCheckOut.Designer.cs">
+      <DependentUpon>ucCheckOut.cs</DependentUpon>
     </Compile>
     <Compile Include="UserControls\ucDashboard.cs">
       <SubType>UserControl</SubType>
@@ -315,8 +327,17 @@
     <Compile Include="UserControls\ucRoomList.Designer.cs">
       <DependentUpon>ucRoomList.cs</DependentUpon>
     </Compile>
+    <Compile Include="UserControls\ucSettings.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="UserControls\ucSettings.Designer.cs">
+      <DependentUpon>ucSettings.cs</DependentUpon>
+    </Compile>
     <EmbeddedResource Include="Forms\frmLogin.resx">
       <DependentUpon>frmLogin.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\frmLogout.resx">
+      <DependentUpon>frmLogout.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="Forms\frmMain.resx">
       <DependentUpon>frmMain.cs</DependentUpon>
@@ -330,8 +351,26 @@
       <AutoGen>True</AutoGen>
       <DependentUpon>Resources.resx</DependentUpon>
     </Compile>
+    <EmbeddedResource Include="UserControls\ucCheckIn.resx">
+      <DependentUpon>ucCheckIn.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UserControls\ucCheckOut.resx">
+      <DependentUpon>ucCheckOut.cs</DependentUpon>
+    </EmbeddedResource>
     <EmbeddedResource Include="UserControls\ucDashboard.resx">
       <DependentUpon>ucDashboard.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UserControls\ucGuestList.resx">
+      <DependentUpon>ucGuestList.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UserControls\ucReservationList.resx">
+      <DependentUpon>ucReservationList.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UserControls\ucRoomList.resx">
+      <DependentUpon>ucRoomList.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UserControls\ucSettings.resx">
+      <DependentUpon>ucSettings.cs</DependentUpon>
     </EmbeddedResource>
     <None Include="packages.config" />
     <None Include="Properties\Settings.settings">

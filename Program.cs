@@ -17,7 +17,7 @@ namespace hotelReservation
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            using (var login = new frmLogin())
+            using (var login = new frmMain())
             {
                 if (login.ShowDialog() != DialogResult.OK) return;
             }

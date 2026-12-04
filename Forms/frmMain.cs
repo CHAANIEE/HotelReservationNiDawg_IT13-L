@@ -18,52 +18,76 @@ namespace hotelReservation.Forms
             InitializeComponent();
         }
 
+        private void LoadControl(UserControl control)
+        {
+            control.Dock = DockStyle.Fill;
+            pnlMain.Controls.Clear();
+            pnlMain.Controls.Add(control);
+        }
+
+        private void frmMain_Load(object sender, EventArgs e)
+        {
+            LoadControl(new ucDashboard());
+        }
+
         private void dashboardToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            ucDashboard dashboard = new ucDashboard();
-            pnlMain.Controls.Clear();
-            dashboard.Dock = DockStyle.Fill;
-            pnlMain.Controls.Add(dashboard);
+            LoadControl(new ucDashboard());
         }
 
         private void reservationsToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            ucReservationList reservations = new ucReservationList();
-            pnlMain.Controls.Clear();
-            reservations.Dock = DockStyle.Fill;
-            pnlMain.Controls.Add(reservations);
+            LoadControl(new ucReservationList());
         }
 
         private void checkinCheckoutToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            ucCheckInOut checkInOut = new ucCheckInOut();
-            pnlMain.Controls.Clear();
-            checkInOut.Dock = DockStyle.Fill;
-            pnlMain.Controls.Add(checkInOut);
+            LoadControl(new ucCheckIn());
+        }
+
+        private void checkOutToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            LoadControl(new ucCheckOut());
         }
 
         private void roomsToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            ucRoomList rooms = new ucRoomList();
-            pnlMain.Controls.Clear();
-            rooms.Dock = DockStyle.Fill;
-            pnlMain.Controls.Add(rooms);
+            LoadControl(new ucRoomList());
         }
 
         private void guestToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            ucGuestList guests = new ucGuestList();
-            pnlMain.Controls.Clear();
-            guests.Dock = DockStyle.Fill;
-            pnlMain.Controls.Add(guests);
+            LoadControl(new ucGuestList());
         }
 
         private void reportsToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            ucReports reports = new ucReports();
-            pnlMain.Controls.Clear();
-            reports.Dock = DockStyle.Fill;
-            pnlMain.Controls.Add(reports);
+            LoadControl(new ucReports());
+        }
+
+        private void billingToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            LoadControl(new ucBilling());
+        }
+
+        private void settingsToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            LoadControl(new ucSettings());
+        }
+
+        private void logOutToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            this.Hide();
+
+            using (frmLogout logout = new frmLogout())
+            {
+                logout.ShowDialog(); 
+            }
+        }
+
+        private void pictureBox1_Click(object sender, EventArgs e)
+        {
+
         }
     }
 }

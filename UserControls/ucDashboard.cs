@@ -16,5 +16,10 @@ namespace hotelReservation.UserControls
         {
             InitializeComponent();
         }
+
+        private void ucDashboard_Load(object sender, EventArgs e)
+        {
+
+        }
     }
 }
