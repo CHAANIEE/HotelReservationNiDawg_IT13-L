@@ -241,6 +241,12 @@
     <Compile Include="UserControls\ucBilling.Designer.cs">
       <DependentUpon>ucBilling.cs</DependentUpon>
     </Compile>
+    <Compile Include="UserControls\ucCheckInOut.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="UserControls\ucCheckInOut.Designer.cs">
+      <DependentUpon>ucCheckInOut.cs</DependentUpon>
+    </Compile>
     <Compile Include="UserControls\ucDashboard.cs">
       <SubType>UserControl</SubType>
     </Compile>
@@ -292,6 +298,9 @@
     <EmbeddedResource Include="Forms\frmLogin.resx">
       <DependentUpon>frmLogin.cs</DependentUpon>
     </EmbeddedResource>
+    <EmbeddedResource Include="Forms\frmMain.resx">
+      <DependentUpon>frmMain.cs</DependentUpon>
+    </EmbeddedResource>
     <EmbeddedResource Include="Properties\Resources.resx">
       <Generator>ResXFileCodeGenerator</Generator>
       <LastGenOutput>Resources.Designer.cs</LastGenOutput>
@@ -301,6 +310,9 @@
       <AutoGen>True</AutoGen>
       <DependentUpon>Resources.resx</DependentUpon>
     </Compile>
+    <EmbeddedResource Include="UserControls\ucDashboard.resx">
+      <DependentUpon>ucDashboard.cs</DependentUpon>
+    </EmbeddedResource>
     <None Include="Database\HotelDB.bak" />
     <None Include="packages.config" />
     <None Include="Properties\Settings.settings">
