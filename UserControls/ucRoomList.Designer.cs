@@ -55,7 +55,7 @@
             // 
             // button1
             // 
-            this.button1.Location = new System.Drawing.Point(25, 66);
+            this.button1.Location = new System.Drawing.Point(8, 47);
             this.button1.Name = "button1";
             this.button1.Size = new System.Drawing.Size(75, 23);
             this.button1.TabIndex = 1;
@@ -64,7 +64,7 @@
             // 
             // button2
             // 
-            this.button2.Location = new System.Drawing.Point(106, 66);
+            this.button2.Location = new System.Drawing.Point(89, 47);
             this.button2.Name = "button2";
             this.button2.Size = new System.Drawing.Size(75, 23);
             this.button2.TabIndex = 2;
@@ -73,7 +73,7 @@
             // 
             // button3
             // 
-            this.button3.Location = new System.Drawing.Point(187, 66);
+            this.button3.Location = new System.Drawing.Point(170, 47);
             this.button3.Name = "button3";
             this.button3.Size = new System.Drawing.Size(75, 23);
             this.button3.TabIndex = 3;
@@ -82,7 +82,7 @@
             // 
             // button4
             // 
-            this.button4.Location = new System.Drawing.Point(268, 66);
+            this.button4.Location = new System.Drawing.Point(251, 47);
             this.button4.Name = "button4";
             this.button4.Size = new System.Drawing.Size(75, 23);
             this.button4.TabIndex = 4;
@@ -100,9 +100,9 @@
             this.clmBedtype,
             this.clmStatus,
             this.clmRate});
-            this.dataGridView1.Location = new System.Drawing.Point(28, 95);
+            this.dataGridView1.Location = new System.Drawing.Point(8, 76);
             this.dataGridView1.Name = "dataGridView1";
-            this.dataGridView1.Size = new System.Drawing.Size(725, 343);
+            this.dataGridView1.Size = new System.Drawing.Size(602, 322);
             this.dataGridView1.TabIndex = 5;
             // 
             // clmRoomno
@@ -147,7 +147,7 @@
             this.Controls.Add(this.button1);
             this.Controls.Add(this.label1);
             this.Name = "ucRoomList";
-            this.Size = new System.Drawing.Size(774, 461);
+            this.Size = new System.Drawing.Size(624, 417);
             ((System.ComponentModel.ISupportInitialize)(this.dataGridView1)).EndInit();
             this.ResumeLayout(false);
 

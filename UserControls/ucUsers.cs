@@ -10,9 +10,9 @@ using System.Windows.Forms;
 
 namespace hotelReservation.UserControls
 {
-    public partial class ucRateManagement : UserControl
+    public partial class ucUsers : UserControl
     {
-        public ucRateManagement()
+        public ucUsers()
         {
             InitializeComponent();
         }

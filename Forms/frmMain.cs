@@ -77,11 +77,16 @@ namespace hotelReservation.Forms
 
         private void logOutToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            this.Hide();
+            DialogResult result = MessageBox.Show(
+                "Are you sure you want to logout?",
+                "Confirm Logout",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question
+            );
 
-            using (frmLogout logout = new frmLogout())
+            if (result == DialogResult.Yes)
             {
-                logout.ShowDialog(); 
+                Application.Exit();
             }
         }
 
