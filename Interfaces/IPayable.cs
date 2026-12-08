@@ -1,12 +1,12 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using hotelReservation.Models;
 
 namespace hotelReservation.Interfaces
 {
-    internal class IPayable
+    internal interface IPayable
     {
+        decimal TotalAmount { get; }
+        decimal AmountPaid { get; }
+        decimal Balance { get; }
+        void AddPayment(Payment payment);
     }
 }

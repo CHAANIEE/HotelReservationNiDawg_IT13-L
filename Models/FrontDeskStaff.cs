@@ -6,7 +6,8 @@ using System.Threading.Tasks;
 
 namespace hotelReservation.Models
 {
-    internal class FrontDeskStaff
+    internal class FrontDeskStaff : User
     {
+        public override UserRole Role => UserRole.FrontDesk;
     }
 }

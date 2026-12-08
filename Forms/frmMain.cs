@@ -1,13 +1,7 @@
-﻿using hotelReservation.UserControls;
+﻿using hotelReservation.Helpers;
+using hotelReservation.UserControls;
 using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Data.SqlTypes;
 using System.Drawing;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace hotelReservation.Forms
@@ -23,14 +17,15 @@ namespace hotelReservation.Forms
             InitializeComponent();
         }
 
-        // Set this from your login form to show who is signed in.
-        public string CurrentUser
-        {
-            set { lblUser.Text = "User: " + value; }
-        }
-
         private void frmMain_Load(object sender, EventArgs e)
         {
+            if (Session.IsLoggedIn)
+            {
+                lblUser.Text = "User: " + Session.CurrentUser.FullName;
+            }
+
+            btnUsers.Visible = Session.IsAdmin;   // admin only
+
             UpdateClock();
             tmrClock.Start();
             OpenPage(btnDashboard, new ucDashboard());
@@ -136,12 +131,12 @@ namespace hotelReservation.Forms
                 "Are you sure you want to logout?",
                 "Confirm Logout",
                 MessageBoxButtons.YesNo,
-                MessageBoxIcon.Question
-            );
+                MessageBoxIcon.Question);
 
             if (result == DialogResult.Yes)
             {
-                Application.Exit();
+                Session.Logout();
+                Close();   // goes back to the login form
             }
         }
     }

@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace hotelReservation.Models
 {
-    internal class DeluxeRoom
+    internal class DeluxeRoom : Room
     {
     }
 }
