@@ -127,12 +127,7 @@ namespace hotelReservation.Forms
 
         private void btnUsers_Click(object sender, EventArgs e)
         {
-            MessageBox.Show(
-                "The Users page is not available yet.",
-                "Users",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Information
-            );
+            OpenPage(btnUsers, new ucUsers());
         }
 
         private void btnLogout_Click(object sender, EventArgs e)
