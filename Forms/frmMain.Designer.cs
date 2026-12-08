@@ -28,209 +28,365 @@
         /// </summary>
         private void InitializeComponent()
         {
-            this.menuStrip1 = new System.Windows.Forms.MenuStrip();
-            this.dashboardToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
-            this.roomsToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
-            this.reservationsToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
-            this.guestToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
-            this.checkinCheckoutToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
-            this.checkOutToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
-            this.billingToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
-            this.reportsToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
-            this.settingsToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
-            this.logOutToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.components = new System.ComponentModel.Container();
+            this.pnlSidebar = new System.Windows.Forms.Panel();
+            this.pnlHeader = new System.Windows.Forms.Panel();
             this.pnlMain = new System.Windows.Forms.Panel();
-            this.label1 = new System.Windows.Forms.Label();
-            this.label2 = new System.Windows.Forms.Label();
-            this.label3 = new System.Windows.Forms.Label();
-            this.usersToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
-            this.menuStrip1.SuspendLayout();
+            this.lblBrand = new System.Windows.Forms.Label();
+            this.lblTitle = new System.Windows.Forms.Label();
+            this.lblUser = new System.Windows.Forms.Label();
+            this.lblDateTime = new System.Windows.Forms.Label();
+            this.btnDashboard = new System.Windows.Forms.Button();
+            this.btnRooms = new System.Windows.Forms.Button();
+            this.btnReservations = new System.Windows.Forms.Button();
+            this.btnGuests = new System.Windows.Forms.Button();
+            this.btnCheckIn = new System.Windows.Forms.Button();
+            this.btnCheckOut = new System.Windows.Forms.Button();
+            this.btnBilling = new System.Windows.Forms.Button();
+            this.btnReports = new System.Windows.Forms.Button();
+            this.btnUsers = new System.Windows.Forms.Button();
+            this.btnSettings = new System.Windows.Forms.Button();
+            this.btnLogout = new System.Windows.Forms.Button();
+            this.tmrClock = new System.Windows.Forms.Timer(this.components);
+            this.pnlSidebar.SuspendLayout();
+            this.pnlHeader.SuspendLayout();
             this.SuspendLayout();
             // 
-            // menuStrip1
+            // pnlSidebar
             // 
-            this.menuStrip1.Dock = System.Windows.Forms.DockStyle.None;
-            this.menuStrip1.Font = new System.Drawing.Font("Microsoft Sans Serif", 15F);
-            this.menuStrip1.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
-            this.dashboardToolStripMenuItem,
-            this.roomsToolStripMenuItem,
-            this.reservationsToolStripMenuItem,
-            this.guestToolStripMenuItem,
-            this.checkinCheckoutToolStripMenuItem,
-            this.checkOutToolStripMenuItem,
-            this.billingToolStripMenuItem,
-            this.reportsToolStripMenuItem,
-            this.usersToolStripMenuItem,
-            this.settingsToolStripMenuItem,
-            this.logOutToolStripMenuItem});
-            this.menuStrip1.LayoutStyle = System.Windows.Forms.ToolStripLayoutStyle.VerticalStackWithOverflow;
-            this.menuStrip1.Location = new System.Drawing.Point(9, 76);
-            this.menuStrip1.Name = "menuStrip1";
-            this.menuStrip1.Size = new System.Drawing.Size(143, 325);
-            this.menuStrip1.TabIndex = 0;
-            this.menuStrip1.Text = "menuStrip1";
+            this.pnlSidebar.BackColor = System.Drawing.Color.FromArgb(30, 57, 50);
+            this.pnlSidebar.Controls.Add(this.btnSettings);
+            this.pnlSidebar.Controls.Add(this.btnUsers);
+            this.pnlSidebar.Controls.Add(this.btnReports);
+            this.pnlSidebar.Controls.Add(this.btnBilling);
+            this.pnlSidebar.Controls.Add(this.btnCheckOut);
+            this.pnlSidebar.Controls.Add(this.btnCheckIn);
+            this.pnlSidebar.Controls.Add(this.btnGuests);
+            this.pnlSidebar.Controls.Add(this.btnReservations);
+            this.pnlSidebar.Controls.Add(this.btnRooms);
+            this.pnlSidebar.Controls.Add(this.btnDashboard);
+            this.pnlSidebar.Controls.Add(this.lblBrand);
+            this.pnlSidebar.Controls.Add(this.btnLogout);
+            this.pnlSidebar.Dock = System.Windows.Forms.DockStyle.Left;
+            this.pnlSidebar.Name = "pnlSidebar";
+            this.pnlSidebar.Size = new System.Drawing.Size(220, 660);
+            this.pnlSidebar.TabIndex = 0;
             // 
-            // dashboardToolStripMenuItem
+            // lblBrand
             // 
-            this.dashboardToolStripMenuItem.Name = "dashboardToolStripMenuItem";
-            this.dashboardToolStripMenuItem.Size = new System.Drawing.Size(136, 29);
-            this.dashboardToolStripMenuItem.Text = "Dashboard";
-            this.dashboardToolStripMenuItem.TextAlign = System.Drawing.ContentAlignment.BottomLeft;
-            this.dashboardToolStripMenuItem.Click += new System.EventHandler(this.dashboardToolStripMenuItem_Click);
+            this.lblBrand.Dock = System.Windows.Forms.DockStyle.Top;
+            this.lblBrand.Font = new System.Drawing.Font("Segoe UI", 16F, System.Drawing.FontStyle.Bold);
+            this.lblBrand.ForeColor = System.Drawing.Color.FromArgb(203, 162, 88);
+            this.lblBrand.Name = "lblBrand";
+            this.lblBrand.Size = new System.Drawing.Size(220, 90);
+            this.lblBrand.Text = "LUMINA HOTEL";
+            this.lblBrand.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             // 
-            // roomsToolStripMenuItem
+            // btnDashboard
             // 
-            this.roomsToolStripMenuItem.Name = "roomsToolStripMenuItem";
-            this.roomsToolStripMenuItem.Size = new System.Drawing.Size(136, 29);
-            this.roomsToolStripMenuItem.Text = "Rooms";
-            this.roomsToolStripMenuItem.TextAlign = System.Drawing.ContentAlignment.BottomLeft;
-            this.roomsToolStripMenuItem.Click += new System.EventHandler(this.roomsToolStripMenuItem_Click);
+            this.btnDashboard.BackColor = System.Drawing.Color.FromArgb(30, 57, 50);
+            this.btnDashboard.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnDashboard.Dock = System.Windows.Forms.DockStyle.Top;
+            this.btnDashboard.FlatAppearance.BorderSize = 0;
+            this.btnDashboard.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(0, 98, 65);
+            this.btnDashboard.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnDashboard.Font = new System.Drawing.Font("Segoe UI", 11F);
+            this.btnDashboard.ForeColor = System.Drawing.Color.FromArgb(255, 255, 255);
+            this.btnDashboard.Name = "btnDashboard";
+            this.btnDashboard.Padding = new System.Windows.Forms.Padding(24, 0, 0, 0);
+            this.btnDashboard.Size = new System.Drawing.Size(220, 44);
+            this.btnDashboard.TabIndex = 1;
+            this.btnDashboard.Text = "Dashboard";
+            this.btnDashboard.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.btnDashboard.UseVisualStyleBackColor = false;
+            this.btnDashboard.Click += new System.EventHandler(this.btnDashboard_Click);
             // 
-            // reservationsToolStripMenuItem
+            // btnRooms
             // 
-            this.reservationsToolStripMenuItem.Name = "reservationsToolStripMenuItem";
-            this.reservationsToolStripMenuItem.Size = new System.Drawing.Size(136, 29);
-            this.reservationsToolStripMenuItem.Text = "Reservations";
-            this.reservationsToolStripMenuItem.TextAlign = System.Drawing.ContentAlignment.BottomLeft;
-            this.reservationsToolStripMenuItem.Click += new System.EventHandler(this.reservationsToolStripMenuItem_Click);
+            this.btnRooms.BackColor = System.Drawing.Color.FromArgb(30, 57, 50);
+            this.btnRooms.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnRooms.Dock = System.Windows.Forms.DockStyle.Top;
+            this.btnRooms.FlatAppearance.BorderSize = 0;
+            this.btnRooms.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(0, 98, 65);
+            this.btnRooms.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnRooms.Font = new System.Drawing.Font("Segoe UI", 11F);
+            this.btnRooms.ForeColor = System.Drawing.Color.FromArgb(255, 255, 255);
+            this.btnRooms.Name = "btnRooms";
+            this.btnRooms.Padding = new System.Windows.Forms.Padding(24, 0, 0, 0);
+            this.btnRooms.Size = new System.Drawing.Size(220, 44);
+            this.btnRooms.TabIndex = 2;
+            this.btnRooms.Text = "Rooms";
+            this.btnRooms.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.btnRooms.UseVisualStyleBackColor = false;
+            this.btnRooms.Click += new System.EventHandler(this.btnRooms_Click);
             // 
-            // guestToolStripMenuItem
+            // btnReservations
             // 
-            this.guestToolStripMenuItem.Name = "guestToolStripMenuItem";
-            this.guestToolStripMenuItem.Size = new System.Drawing.Size(136, 29);
-            this.guestToolStripMenuItem.Text = "Guest";
-            this.guestToolStripMenuItem.TextAlign = System.Drawing.ContentAlignment.BottomLeft;
-            this.guestToolStripMenuItem.Click += new System.EventHandler(this.guestToolStripMenuItem_Click);
+            this.btnReservations.BackColor = System.Drawing.Color.FromArgb(30, 57, 50);
+            this.btnReservations.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnReservations.Dock = System.Windows.Forms.DockStyle.Top;
+            this.btnReservations.FlatAppearance.BorderSize = 0;
+            this.btnReservations.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(0, 98, 65);
+            this.btnReservations.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnReservations.Font = new System.Drawing.Font("Segoe UI", 11F);
+            this.btnReservations.ForeColor = System.Drawing.Color.FromArgb(255, 255, 255);
+            this.btnReservations.Name = "btnReservations";
+            this.btnReservations.Padding = new System.Windows.Forms.Padding(24, 0, 0, 0);
+            this.btnReservations.Size = new System.Drawing.Size(220, 44);
+            this.btnReservations.TabIndex = 3;
+            this.btnReservations.Text = "Reservations";
+            this.btnReservations.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.btnReservations.UseVisualStyleBackColor = false;
+            this.btnReservations.Click += new System.EventHandler(this.btnReservations_Click);
             // 
-            // checkinCheckoutToolStripMenuItem
+            // btnGuests
             // 
-            this.checkinCheckoutToolStripMenuItem.Name = "checkinCheckoutToolStripMenuItem";
-            this.checkinCheckoutToolStripMenuItem.Size = new System.Drawing.Size(136, 29);
-            this.checkinCheckoutToolStripMenuItem.Text = "Check In";
-            this.checkinCheckoutToolStripMenuItem.TextAlign = System.Drawing.ContentAlignment.BottomLeft;
-            this.checkinCheckoutToolStripMenuItem.Click += new System.EventHandler(this.checkinCheckoutToolStripMenuItem_Click);
+            this.btnGuests.BackColor = System.Drawing.Color.FromArgb(30, 57, 50);
+            this.btnGuests.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnGuests.Dock = System.Windows.Forms.DockStyle.Top;
+            this.btnGuests.FlatAppearance.BorderSize = 0;
+            this.btnGuests.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(0, 98, 65);
+            this.btnGuests.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnGuests.Font = new System.Drawing.Font("Segoe UI", 11F);
+            this.btnGuests.ForeColor = System.Drawing.Color.FromArgb(255, 255, 255);
+            this.btnGuests.Name = "btnGuests";
+            this.btnGuests.Padding = new System.Windows.Forms.Padding(24, 0, 0, 0);
+            this.btnGuests.Size = new System.Drawing.Size(220, 44);
+            this.btnGuests.TabIndex = 4;
+            this.btnGuests.Text = "Guests";
+            this.btnGuests.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.btnGuests.UseVisualStyleBackColor = false;
+            this.btnGuests.Click += new System.EventHandler(this.btnGuests_Click);
             // 
-            // checkOutToolStripMenuItem
+            // btnCheckIn
             // 
-            this.checkOutToolStripMenuItem.Name = "checkOutToolStripMenuItem";
-            this.checkOutToolStripMenuItem.Size = new System.Drawing.Size(136, 29);
-            this.checkOutToolStripMenuItem.Text = "Check Out";
-            this.checkOutToolStripMenuItem.TextAlign = System.Drawing.ContentAlignment.BottomLeft;
-            this.checkOutToolStripMenuItem.Click += new System.EventHandler(this.checkOutToolStripMenuItem_Click);
+            this.btnCheckIn.BackColor = System.Drawing.Color.FromArgb(30, 57, 50);
+            this.btnCheckIn.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnCheckIn.Dock = System.Windows.Forms.DockStyle.Top;
+            this.btnCheckIn.FlatAppearance.BorderSize = 0;
+            this.btnCheckIn.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(0, 98, 65);
+            this.btnCheckIn.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnCheckIn.Font = new System.Drawing.Font("Segoe UI", 11F);
+            this.btnCheckIn.ForeColor = System.Drawing.Color.FromArgb(255, 255, 255);
+            this.btnCheckIn.Name = "btnCheckIn";
+            this.btnCheckIn.Padding = new System.Windows.Forms.Padding(24, 0, 0, 0);
+            this.btnCheckIn.Size = new System.Drawing.Size(220, 44);
+            this.btnCheckIn.TabIndex = 5;
+            this.btnCheckIn.Text = "Check In";
+            this.btnCheckIn.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.btnCheckIn.UseVisualStyleBackColor = false;
+            this.btnCheckIn.Click += new System.EventHandler(this.btnCheckIn_Click);
             // 
-            // billingToolStripMenuItem
+            // btnCheckOut
             // 
-            this.billingToolStripMenuItem.Name = "billingToolStripMenuItem";
-            this.billingToolStripMenuItem.Size = new System.Drawing.Size(136, 29);
-            this.billingToolStripMenuItem.Text = "Billing";
-            this.billingToolStripMenuItem.TextAlign = System.Drawing.ContentAlignment.BottomLeft;
-            this.billingToolStripMenuItem.Click += new System.EventHandler(this.billingToolStripMenuItem_Click);
+            this.btnCheckOut.BackColor = System.Drawing.Color.FromArgb(30, 57, 50);
+            this.btnCheckOut.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnCheckOut.Dock = System.Windows.Forms.DockStyle.Top;
+            this.btnCheckOut.FlatAppearance.BorderSize = 0;
+            this.btnCheckOut.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(0, 98, 65);
+            this.btnCheckOut.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnCheckOut.Font = new System.Drawing.Font("Segoe UI", 11F);
+            this.btnCheckOut.ForeColor = System.Drawing.Color.FromArgb(255, 255, 255);
+            this.btnCheckOut.Name = "btnCheckOut";
+            this.btnCheckOut.Padding = new System.Windows.Forms.Padding(24, 0, 0, 0);
+            this.btnCheckOut.Size = new System.Drawing.Size(220, 44);
+            this.btnCheckOut.TabIndex = 6;
+            this.btnCheckOut.Text = "Check Out";
+            this.btnCheckOut.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.btnCheckOut.UseVisualStyleBackColor = false;
+            this.btnCheckOut.Click += new System.EventHandler(this.btnCheckOut_Click);
             // 
-            // reportsToolStripMenuItem
+            // btnBilling
             // 
-            this.reportsToolStripMenuItem.Name = "reportsToolStripMenuItem";
-            this.reportsToolStripMenuItem.Size = new System.Drawing.Size(136, 29);
-            this.reportsToolStripMenuItem.Text = "Reports";
-            this.reportsToolStripMenuItem.TextAlign = System.Drawing.ContentAlignment.BottomLeft;
-            this.reportsToolStripMenuItem.Click += new System.EventHandler(this.reportsToolStripMenuItem_Click);
+            this.btnBilling.BackColor = System.Drawing.Color.FromArgb(30, 57, 50);
+            this.btnBilling.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnBilling.Dock = System.Windows.Forms.DockStyle.Top;
+            this.btnBilling.FlatAppearance.BorderSize = 0;
+            this.btnBilling.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(0, 98, 65);
+            this.btnBilling.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnBilling.Font = new System.Drawing.Font("Segoe UI", 11F);
+            this.btnBilling.ForeColor = System.Drawing.Color.FromArgb(255, 255, 255);
+            this.btnBilling.Name = "btnBilling";
+            this.btnBilling.Padding = new System.Windows.Forms.Padding(24, 0, 0, 0);
+            this.btnBilling.Size = new System.Drawing.Size(220, 44);
+            this.btnBilling.TabIndex = 7;
+            this.btnBilling.Text = "Billing";
+            this.btnBilling.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.btnBilling.UseVisualStyleBackColor = false;
+            this.btnBilling.Click += new System.EventHandler(this.btnBilling_Click);
             // 
-            // settingsToolStripMenuItem
+            // btnReports
             // 
-            this.settingsToolStripMenuItem.Name = "settingsToolStripMenuItem";
-            this.settingsToolStripMenuItem.Size = new System.Drawing.Size(136, 29);
-            this.settingsToolStripMenuItem.Text = "Settings";
-            this.settingsToolStripMenuItem.TextAlign = System.Drawing.ContentAlignment.BottomLeft;
-            this.settingsToolStripMenuItem.Click += new System.EventHandler(this.settingsToolStripMenuItem_Click);
+            this.btnReports.BackColor = System.Drawing.Color.FromArgb(30, 57, 50);
+            this.btnReports.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnReports.Dock = System.Windows.Forms.DockStyle.Top;
+            this.btnReports.FlatAppearance.BorderSize = 0;
+            this.btnReports.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(0, 98, 65);
+            this.btnReports.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnReports.Font = new System.Drawing.Font("Segoe UI", 11F);
+            this.btnReports.ForeColor = System.Drawing.Color.FromArgb(255, 255, 255);
+            this.btnReports.Name = "btnReports";
+            this.btnReports.Padding = new System.Windows.Forms.Padding(24, 0, 0, 0);
+            this.btnReports.Size = new System.Drawing.Size(220, 44);
+            this.btnReports.TabIndex = 8;
+            this.btnReports.Text = "Reports";
+            this.btnReports.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.btnReports.UseVisualStyleBackColor = false;
+            this.btnReports.Click += new System.EventHandler(this.btnReports_Click);
             // 
-            // logOutToolStripMenuItem
+            // btnUsers
             // 
-            this.logOutToolStripMenuItem.Name = "logOutToolStripMenuItem";
-            this.logOutToolStripMenuItem.Size = new System.Drawing.Size(136, 29);
-            this.logOutToolStripMenuItem.Text = "Log out";
-            this.logOutToolStripMenuItem.TextAlign = System.Drawing.ContentAlignment.BottomLeft;
-            this.logOutToolStripMenuItem.Click += new System.EventHandler(this.logOutToolStripMenuItem_Click);
+            this.btnUsers.BackColor = System.Drawing.Color.FromArgb(30, 57, 50);
+            this.btnUsers.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnUsers.Dock = System.Windows.Forms.DockStyle.Top;
+            this.btnUsers.FlatAppearance.BorderSize = 0;
+            this.btnUsers.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(0, 98, 65);
+            this.btnUsers.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnUsers.Font = new System.Drawing.Font("Segoe UI", 11F);
+            this.btnUsers.ForeColor = System.Drawing.Color.FromArgb(255, 255, 255);
+            this.btnUsers.Name = "btnUsers";
+            this.btnUsers.Padding = new System.Windows.Forms.Padding(24, 0, 0, 0);
+            this.btnUsers.Size = new System.Drawing.Size(220, 44);
+            this.btnUsers.TabIndex = 9;
+            this.btnUsers.Text = "Users";
+            this.btnUsers.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.btnUsers.UseVisualStyleBackColor = false;
+            this.btnUsers.Click += new System.EventHandler(this.btnUsers_Click);
+            // 
+            // btnSettings
+            // 
+            this.btnSettings.BackColor = System.Drawing.Color.FromArgb(30, 57, 50);
+            this.btnSettings.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnSettings.Dock = System.Windows.Forms.DockStyle.Top;
+            this.btnSettings.FlatAppearance.BorderSize = 0;
+            this.btnSettings.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(0, 98, 65);
+            this.btnSettings.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnSettings.Font = new System.Drawing.Font("Segoe UI", 11F);
+            this.btnSettings.ForeColor = System.Drawing.Color.FromArgb(255, 255, 255);
+            this.btnSettings.Name = "btnSettings";
+            this.btnSettings.Padding = new System.Windows.Forms.Padding(24, 0, 0, 0);
+            this.btnSettings.Size = new System.Drawing.Size(220, 44);
+            this.btnSettings.TabIndex = 10;
+            this.btnSettings.Text = "Settings";
+            this.btnSettings.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.btnSettings.UseVisualStyleBackColor = false;
+            this.btnSettings.Click += new System.EventHandler(this.btnSettings_Click);
+            // 
+            // btnLogout
+            // 
+            this.btnLogout.BackColor = System.Drawing.Color.FromArgb(30, 57, 50);
+            this.btnLogout.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnLogout.Dock = System.Windows.Forms.DockStyle.Bottom;
+            this.btnLogout.FlatAppearance.BorderSize = 0;
+            this.btnLogout.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(0, 98, 65);
+            this.btnLogout.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnLogout.Font = new System.Drawing.Font("Segoe UI", 11F);
+            this.btnLogout.ForeColor = System.Drawing.Color.FromArgb(203, 162, 88);
+            this.btnLogout.Name = "btnLogout";
+            this.btnLogout.Padding = new System.Windows.Forms.Padding(24, 0, 0, 0);
+            this.btnLogout.Size = new System.Drawing.Size(220, 56);
+            this.btnLogout.TabIndex = 11;
+            this.btnLogout.Text = "Log Out";
+            this.btnLogout.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.btnLogout.UseVisualStyleBackColor = false;
+            this.btnLogout.Click += new System.EventHandler(this.btnLogout_Click);
+            // 
+            // pnlHeader
+            // 
+            this.pnlHeader.BackColor = System.Drawing.Color.White;
+            this.pnlHeader.Controls.Add(this.lblTitle);
+            this.pnlHeader.Controls.Add(this.lblUser);
+            this.pnlHeader.Controls.Add(this.lblDateTime);
+            this.pnlHeader.Dock = System.Windows.Forms.DockStyle.Top;
+            this.pnlHeader.Name = "pnlHeader";
+            this.pnlHeader.Padding = new System.Windows.Forms.Padding(24, 0, 24, 0);
+            this.pnlHeader.Size = new System.Drawing.Size(880, 70);
+            this.pnlHeader.TabIndex = 1;
+            // 
+            // lblTitle
+            // 
+            this.lblTitle.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblTitle.Font = new System.Drawing.Font("Segoe UI", 18F, System.Drawing.FontStyle.Bold);
+            this.lblTitle.ForeColor = System.Drawing.Color.FromArgb(30, 57, 50);
+            this.lblTitle.Name = "lblTitle";
+            this.lblTitle.Size = new System.Drawing.Size(382, 70);
+            this.lblTitle.Text = "Dashboard";
+            this.lblTitle.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            // 
+            // lblUser
+            // 
+            this.lblUser.Dock = System.Windows.Forms.DockStyle.Right;
+            this.lblUser.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            this.lblUser.ForeColor = System.Drawing.Color.FromArgb(0, 112, 74);
+            this.lblUser.Name = "lblUser";
+            this.lblUser.Size = new System.Drawing.Size(180, 70);
+            this.lblUser.Text = "User:";
+            this.lblUser.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
+            // 
+            // lblDateTime
+            // 
+            this.lblDateTime.Dock = System.Windows.Forms.DockStyle.Right;
+            this.lblDateTime.Font = new System.Drawing.Font("Segoe UI", 10F);
+            this.lblDateTime.ForeColor = System.Drawing.Color.FromArgb(110, 110, 110);
+            this.lblDateTime.Name = "lblDateTime";
+            this.lblDateTime.Size = new System.Drawing.Size(270, 70);
+            this.lblDateTime.Text = "Date and Time";
+            this.lblDateTime.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
             // 
             // pnlMain
             // 
-            this.pnlMain.Location = new System.Drawing.Point(164, 0);
+            this.pnlMain.BackColor = System.Drawing.Color.FromArgb(242, 240, 235);
+            this.pnlMain.Dock = System.Windows.Forms.DockStyle.Fill;
             this.pnlMain.Name = "pnlMain";
-            this.pnlMain.Size = new System.Drawing.Size(624, 417);
-            this.pnlMain.TabIndex = 1;
+            this.pnlMain.Size = new System.Drawing.Size(880, 590);
+            this.pnlMain.TabIndex = 2;
             // 
-            // label1
+            // tmrClock
             // 
-            this.label1.Location = new System.Drawing.Point(12, 450);
-            this.label1.Name = "label1";
-            this.label1.Size = new System.Drawing.Size(95, 37);
-            this.label1.TabIndex = 2;
-            this.label1.Text = "User: ";
-            this.label1.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            // 
-            // label2
-            // 
-            this.label2.Location = new System.Drawing.Point(124, 450);
-            this.label2.Name = "label2";
-            this.label2.Size = new System.Drawing.Size(252, 35);
-            this.label2.TabIndex = 3;
-            this.label2.Text = "Date and Time:";
-            this.label2.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            // 
-            // label3
-            // 
-            this.label3.Font = new System.Drawing.Font("Microsoft Sans Serif", 16F);
-            this.label3.Location = new System.Drawing.Point(29, 9);
-            this.label3.Name = "label3";
-            this.label3.Size = new System.Drawing.Size(105, 67);
-            this.label3.TabIndex = 0;
-            this.label3.Text = "LUMINA HOTEL";
-            this.label3.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
-            // 
-            // usersToolStripMenuItem
-            // 
-            this.usersToolStripMenuItem.Name = "usersToolStripMenuItem";
-            this.usersToolStripMenuItem.Size = new System.Drawing.Size(136, 29);
-            this.usersToolStripMenuItem.Text = "Users";
-            this.usersToolStripMenuItem.TextAlign = System.Drawing.ContentAlignment.BottomLeft;
+            this.tmrClock.Interval = 1000;
+            this.tmrClock.Tick += new System.EventHandler(this.tmrClock_Tick);
             // 
             // frmMain
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
+            this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(784, 411);
-            this.Controls.Add(this.label3);
-            this.Controls.Add(this.menuStrip1);
-            this.Controls.Add(this.label2);
-            this.Controls.Add(this.label1);
+            this.BackColor = System.Drawing.Color.FromArgb(242, 240, 235);
+            this.ClientSize = new System.Drawing.Size(1100, 660);
             this.Controls.Add(this.pnlMain);
-            this.MainMenuStrip = this.menuStrip1;
+            this.Controls.Add(this.pnlHeader);
+            this.Controls.Add(this.pnlSidebar);
+            this.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.MinimumSize = new System.Drawing.Size(1000, 660);
             this.Name = "frmMain";
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
-            this.Text = "Harborview Hotel";
+            this.Text = "Lumina Hotel";
             this.Load += new System.EventHandler(this.frmMain_Load);
-            this.menuStrip1.ResumeLayout(false);
-            this.menuStrip1.PerformLayout();
+            this.pnlSidebar.ResumeLayout(false);
+            this.pnlHeader.ResumeLayout(false);
             this.ResumeLayout(false);
-            this.PerformLayout();
 
         }
 
         #endregion
 
-        private System.Windows.Forms.MenuStrip menuStrip1;
-        private System.Windows.Forms.ToolStripMenuItem dashboardToolStripMenuItem;
-        private System.Windows.Forms.ToolStripMenuItem reservationsToolStripMenuItem;
-        private System.Windows.Forms.ToolStripMenuItem checkinCheckoutToolStripMenuItem;
-        private System.Windows.Forms.ToolStripMenuItem roomsToolStripMenuItem;
-        private System.Windows.Forms.ToolStripMenuItem guestToolStripMenuItem;
-        private System.Windows.Forms.ToolStripMenuItem reportsToolStripMenuItem;
+        private System.Windows.Forms.Panel pnlSidebar;
+        private System.Windows.Forms.Panel pnlHeader;
         private System.Windows.Forms.Panel pnlMain;
-        private System.Windows.Forms.ToolStripMenuItem logOutToolStripMenuItem;
-        private System.Windows.Forms.Label label1;
-        private System.Windows.Forms.Label label2;
-        private System.Windows.Forms.ToolStripMenuItem checkOutToolStripMenuItem;
-        private System.Windows.Forms.ToolStripMenuItem billingToolStripMenuItem;
-        private System.Windows.Forms.ToolStripMenuItem settingsToolStripMenuItem;
-        private System.Windows.Forms.Label label3;
-        private System.Windows.Forms.ToolStripMenuItem usersToolStripMenuItem;
+        private System.Windows.Forms.Label lblBrand;
+        private System.Windows.Forms.Label lblTitle;
+        private System.Windows.Forms.Label lblUser;
+        private System.Windows.Forms.Label lblDateTime;
+        private System.Windows.Forms.Button btnDashboard;
+        private System.Windows.Forms.Button btnRooms;
+        private System.Windows.Forms.Button btnReservations;
+        private System.Windows.Forms.Button btnGuests;
+        private System.Windows.Forms.Button btnCheckIn;
+        private System.Windows.Forms.Button btnCheckOut;
+        private System.Windows.Forms.Button btnBilling;
+        private System.Windows.Forms.Button btnReports;
+        private System.Windows.Forms.Button btnUsers;
+        private System.Windows.Forms.Button btnSettings;
+        private System.Windows.Forms.Button btnLogout;
+        private System.Windows.Forms.Timer tmrClock;
     }
 }

@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
+using System.Data.SqlTypes;
 using System.Drawing;
 using System.Linq;
 using System.Text;
@@ -13,69 +14,128 @@ namespace hotelReservation.Forms
 {
     public partial class frmMain : Form
     {
+        private readonly Color sidebarColor = Color.FromArgb(30, 57, 50);
+        private readonly Color activeColor = Color.FromArgb(0, 112, 74);
+        private Button activeButton;
+
         public frmMain()
         {
             InitializeComponent();
         }
 
-        private void LoadControl(UserControl control)
+        // Set this from your login form to show who is signed in.
+        public string CurrentUser
         {
-            control.Dock = DockStyle.Fill;
-            pnlMain.Controls.Clear();
-            pnlMain.Controls.Add(control);
+            set { lblUser.Text = "User: " + value; }
         }
 
         private void frmMain_Load(object sender, EventArgs e)
         {
-            LoadControl(new ucDashboard());
+            UpdateClock();
+            tmrClock.Start();
+            OpenPage(btnDashboard, new ucDashboard());
         }
 
-        private void dashboardToolStripMenuItem_Click(object sender, EventArgs e)
+        private void OpenPage(Button button, UserControl control)
         {
-            LoadControl(new ucDashboard());
+            HighlightButton(button);
+            lblTitle.Text = button.Text;
+            LoadControl(control);
         }
 
-        private void reservationsToolStripMenuItem_Click(object sender, EventArgs e)
+        private void HighlightButton(Button button)
         {
-            LoadControl(new ucReservationList());
+            if (activeButton != null)
+            {
+                activeButton.BackColor = sidebarColor;
+                activeButton.FlatAppearance.MouseOverBackColor = Color.FromArgb(0, 98, 65);
+            }
+
+            activeButton = button;
+            activeButton.BackColor = activeColor;
+            activeButton.FlatAppearance.MouseOverBackColor = activeColor;
         }
 
-        private void checkinCheckoutToolStripMenuItem_Click(object sender, EventArgs e)
+        private void LoadControl(UserControl control)
         {
-            LoadControl(new ucCheckIn());
+            control.Dock = DockStyle.Fill;
+            control.BackColor = pnlMain.BackColor;
+
+            // Dispose the old page so it does not stay in memory.
+            while (pnlMain.Controls.Count > 0)
+            {
+                pnlMain.Controls[0].Dispose();
+            }
+
+            pnlMain.Controls.Add(control);
         }
 
-        private void checkOutToolStripMenuItem_Click(object sender, EventArgs e)
+        private void tmrClock_Tick(object sender, EventArgs e)
         {
-            LoadControl(new ucCheckOut());
+            UpdateClock();
         }
 
-        private void roomsToolStripMenuItem_Click(object sender, EventArgs e)
+        private void UpdateClock()
         {
-            LoadControl(new ucRoomList());
+            lblDateTime.Text = DateTime.Now.ToString("MMM dd, yyyy  hh:mm:ss tt");
         }
 
-        private void guestToolStripMenuItem_Click(object sender, EventArgs e)
+        private void btnDashboard_Click(object sender, EventArgs e)
         {
-            LoadControl(new ucGuestList());
+            OpenPage(btnDashboard, new ucDashboard());
         }
 
-        private void reportsToolStripMenuItem_Click(object sender, EventArgs e)
+        private void btnRooms_Click(object sender, EventArgs e)
         {
-            LoadControl(new ucReports());
+            OpenPage(btnRooms, new ucRoomList());
         }
 
-        private void billingToolStripMenuItem_Click(object sender, EventArgs e)
+        private void btnReservations_Click(object sender, EventArgs e)
         {
-            LoadControl(new ucBilling());
+            OpenPage(btnReservations, new ucReservationList());
         }
 
-        private void settingsToolStripMenuItem_Click(object sender, EventArgs e)
+        private void btnGuests_Click(object sender, EventArgs e)
         {
-            LoadControl(new ucSettings());
+            OpenPage(btnGuests, new ucGuestList());
         }
 
-        private void logOutToolStripMenuItem_Click(object sender, EventArgs e)
+        private void btnCheckIn_Click(object sender, EventArgs e)
+        {
+            OpenPage(btnCheckIn, new ucCheckIn());
+        }
+
+        private void btnCheckOut_Click(object sender, EventArgs e)
+        {
+            OpenPage(btnCheckOut, new ucCheckOut());
+        }
+
+        private void btnBilling_Click(object sender, EventArgs e)
+        {
+            OpenPage(btnBilling, new ucBilling());
+        }
+
+        private void btnReports_Click(object sender, EventArgs e)
+        {
+            OpenPage(btnReports, new ucReports());
+        }
+
+        private void btnSettings_Click(object sender, EventArgs e)
+        {
+            OpenPage(btnSettings, new ucSettings());
+        }
+
+        private void btnUsers_Click(object sender, EventArgs e)
+        {
+            MessageBox.Show(
+                "The Users page is not available yet.",
+                "Users",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information
+            );
+        }
+
+        private void btnLogout_Click(object sender, EventArgs e)
         {
             DialogResult result = MessageBox.Show(
                 "Are you sure you want to logout?",
@@ -88,11 +148,6 @@ namespace hotelReservation.Forms
             {
                 Application.Exit();
             }
-        }
-
-        private void pictureBox1_Click(object sender, EventArgs e)
-        {
-
         }
     }
 }
