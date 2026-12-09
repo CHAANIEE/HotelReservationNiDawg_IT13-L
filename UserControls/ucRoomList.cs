@@ -1,5 +1,4 @@
-﻿using Org.BouncyCastle.Asn1.Cmp;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -8,6 +7,8 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using MySql.Data.MySqlClient;
+using hotelReservation.Data;
 
 namespace hotelReservation.UserControls
 {
@@ -30,7 +31,7 @@ namespace hotelReservation.UserControls
         {
             InitializeComponent();
 
-            LoadSampleRooms(); // TODO: remove when the database is connected
+            LoadRooms();
             RefreshGrid();
             ClearDetails();
         }
@@ -63,6 +64,15 @@ namespace hotelReservation.UserControls
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning
                 );
+                return;
+            }
+
+            object linkedReservations = DbHelper.Scalar(
+                "SELECT COUNT(*) FROM reservation_rooms rr JOIN rooms r ON r.room_id=rr.room_id WHERE r.room_number=@number",
+                new MySqlParameter("@number", room.RoomNo));
+            if (Convert.ToInt32(linkedReservations) > 0)
+            {
+                MessageBox.Show("This room has reservation history and cannot be deleted.", "Cannot Delete", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
@@ -105,7 +115,7 @@ namespace hotelReservation.UserControls
             if (result != DialogResult.Yes)
                 return;
 
-            // TODO: Delete the room from your database here.
+            DbHelper.Execute("DELETE FROM rooms WHERE room_number=@number", new MySqlParameter("@number", room.RoomNo));
 
             _rooms.Remove(room);
 
@@ -117,7 +127,7 @@ namespace hotelReservation.UserControls
 
         private void btnRefresh_Click(object sender, EventArgs e)
         {
-            // TODO: Reload the rooms from your database here.
+            LoadRooms();
             RefreshGrid();
         }
 
@@ -178,28 +188,36 @@ namespace hotelReservation.UserControls
             if (isNew)
                 _rooms.Add(room);
 
-            // TODO: Save the room to your database here.
+            object typeId = DbHelper.Scalar("SELECT room_type_id FROM room_types WHERE type_name=@type", new MySqlParameter("@type", room.RoomType));
+            if (typeId == null || typeId == DBNull.Value)
+            {
+                MessageBox.Show("The selected room type is not configured in the database.", "Room Type", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            if (isNew)
+                DbHelper.Execute("INSERT INTO rooms (room_number,room_type_id,floor,bed_config,max_occupancy,status) SELECT @number,room_type_id,@floor,@bed,max_occupancy,@status FROM room_types WHERE room_type_id=@type", new MySqlParameter("@number", room.RoomNo), new MySqlParameter("@type", typeId), new MySqlParameter("@floor", room.Floor), new MySqlParameter("@bed", room.BedType), new MySqlParameter("@status", room.Status));
+            else
+                DbHelper.Execute("UPDATE rooms SET room_type_id=@type,floor=@floor,bed_config=@bed,status=@status WHERE room_number=@number", new MySqlParameter("@type", typeId), new MySqlParameter("@floor", room.Floor), new MySqlParameter("@bed", room.BedType), new MySqlParameter("@status", room.Status), new MySqlParameter("@number", room.RoomNo));
+
+            DbHelper.Execute("INSERT INTO room_rates(room_type_id,rate_plan_id,base_rate,weekend_rate,extra_guest_fee,effective_from) SELECT rt.room_type_id,rp.rate_plan_id,@rate,@rate,0,CURDATE() FROM room_types rt CROSS JOIN rate_plans rp WHERE rt.room_type_id=@type AND rp.plan_name='Standard' ON DUPLICATE KEY UPDATE base_rate=VALUES(base_rate),weekend_rate=VALUES(weekend_rate)", new MySqlParameter("@rate", rate), new MySqlParameter("@type", typeId));
 
             ClearDetails();
             RefreshGrid();
 
             MessageBox.Show(
-                "Room " + roomNo + " saved for this session. Connect your database to save it permanently.",
+                "Room " + roomNo + " saved.",
                 "Room Saved",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Information
             );
         }
 
-        // TODO: Replace the sample rooms with a query to your database.
-        private void LoadSampleRooms()
+        private void LoadRooms()
         {
-            _rooms.Add(new RoomRecord { RoomNo = "101", RoomType = "Standard", Floor = 1, BedType = "Double", Status = "Occupied", Rate = 2500m });
-            _rooms.Add(new RoomRecord { RoomNo = "102", RoomType = "Standard", Floor = 1, BedType = "Twin", Status = "Available", Rate = 2500m });
-            _rooms.Add(new RoomRecord { RoomNo = "205", RoomType = "Deluxe", Floor = 2, BedType = "Queen", Status = "Occupied", Rate = 4000m });
-            _rooms.Add(new RoomRecord { RoomNo = "206", RoomType = "Deluxe", Floor = 2, BedType = "Queen", Status = "Available", Rate = 4000m });
-            _rooms.Add(new RoomRecord { RoomNo = "301", RoomType = "Family", Floor = 3, BedType = "Double", Status = "Reserved", Rate = 5000m });
-            _rooms.Add(new RoomRecord { RoomNo = "312", RoomType = "Suite", Floor = 3, BedType = "King", Status = "Maintenance", Rate = 6500m });
+            _rooms.Clear();
+            DataTable table = DbHelper.GetTable("SELECT r.room_number, rt.type_name, r.floor, r.bed_config, r.status, IFNULL((SELECT x.base_rate FROM room_rates x JOIN rate_plans rp ON rp.rate_plan_id=x.rate_plan_id WHERE x.room_type_id=r.room_type_id AND rp.plan_name='Standard' AND x.effective_from<=CURDATE() ORDER BY x.effective_from DESC LIMIT 1),0) AS rate FROM rooms r JOIN room_types rt ON rt.room_type_id=r.room_type_id");
+            foreach (DataRow row in table.Rows)
+                _rooms.Add(new RoomRecord { RoomNo=row["room_number"].ToString(), RoomType=row["type_name"].ToString(), Floor=Convert.ToInt32(row["floor"]), BedType=row["bed_config"].ToString(), Status=row["status"].ToString(), Rate=Convert.ToDecimal(row["rate"]) });
         }
 
         private void RefreshGrid()

@@ -1,5 +1,4 @@
-﻿using Org.BouncyCastle.Asn1.Cmp;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -8,6 +7,9 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using MySql.Data.MySqlClient;
+using hotelReservation.Data;
+using hotelReservation.Helpers;
 
 namespace hotelReservation.UserControls
 {
@@ -32,7 +34,8 @@ namespace hotelReservation.UserControls
         {
             InitializeComponent();
 
-            LoadSampleReservations(); // TODO: remove when the database is connected
+            LoadReservations();
+            LoadAvailableRooms();
             RefreshGrid();
             ClearDetails();
         }
@@ -142,7 +145,7 @@ namespace hotelReservation.UserControls
             if (result != DialogResult.Yes)
                 return;
 
-            // TODO: Update the reservation status in your database here.
+            DbHelper.Execute("UPDATE reservations SET status='Cancelled', cancelled_at=NOW() WHERE booking_ref=@ref", new MySqlParameter("@ref", reservation.BookingNo));
 
             reservation.Status = "Cancelled";
 
@@ -225,35 +228,112 @@ namespace hotelReservation.UserControls
             reservation.CheckOut = checkOut;
             reservation.Guests = (int)numGuests.Value;
 
+            object guestId = DbHelper.Scalar("SELECT guest_id FROM guests WHERE full_name=@name ORDER BY guest_id LIMIT 1", new MySqlParameter("@name", reservation.GuestName));
+            object roomId = DbHelper.Scalar("SELECT room_id FROM rooms WHERE room_number=@number", new MySqlParameter("@number", reservation.RoomNo));
+            object planId = DbHelper.Scalar("SELECT rate_plan_id FROM rate_plans WHERE plan_name='Standard' ORDER BY rate_plan_id LIMIT 1");
+            if (guestId == null || roomId == null || planId == null || Session.CurrentUser == null)
+            {
+                MessageBox.Show("Create the guest, room, rate plan, and user records before saving a reservation.", "Missing Database Data", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            DataTable rateTable = DbHelper.GetTable(
+                "SELECT IFNULL(rr.base_rate,0) weekday_rate, IFNULL(rr.weekend_rate,0) weekend_rate, IFNULL(rr.extra_guest_fee,0) extra_guest_fee " +
+                "FROM rooms rm JOIN room_types rt ON rt.room_type_id=rm.room_type_id " +
+                "LEFT JOIN room_rates rr ON rr.room_type_id=rt.room_type_id AND rr.rate_plan_id=@plan AND rr.effective_from<=@checkIn " +
+                "WHERE rm.room_id=@room ORDER BY rr.effective_from DESC LIMIT 1",
+                new MySqlParameter("@plan", planId), new MySqlParameter("@checkIn", checkIn), new MySqlParameter("@room", roomId));
+            decimal weekdayRate = 0m;
+            decimal weekendRate = 0m;
+            decimal extraGuestFee = 0m;
+            if (rateTable.Rows.Count > 0)
+            {
+                weekdayRate = Convert.ToDecimal(rateTable.Rows[0]["weekday_rate"]);
+                weekendRate = Convert.ToDecimal(rateTable.Rows[0]["weekend_rate"]);
+                extraGuestFee = Convert.ToDecimal(rateTable.Rows[0]["extra_guest_fee"]);
+            }
+
+            long reservationId = 0;
+            DbHelper.ExecuteInTransaction((connection, transaction) =>
+            {
+                if (isNew)
+                {
+                    using (var command = new MySqlCommand("INSERT INTO reservations (booking_ref,guest_id,rate_plan_id,check_in_date,check_out_date,adults,status,created_by) VALUES (@ref,@guest,@plan,@in,@out,@adults,'Confirmed',@user)", connection, transaction))
+                    {
+                        command.Parameters.AddWithValue("@ref", reservation.BookingNo);
+                        command.Parameters.AddWithValue("@guest", guestId);
+                        command.Parameters.AddWithValue("@plan", planId);
+                        command.Parameters.AddWithValue("@in", reservation.CheckIn);
+                        command.Parameters.AddWithValue("@out", reservation.CheckOut);
+                        command.Parameters.AddWithValue("@adults", reservation.Guests);
+                        command.Parameters.AddWithValue("@user", Session.CurrentUser.UserId);
+                        command.ExecuteNonQuery();
+                        reservationId = command.LastInsertedId;
+                    }
+                    using (var command = new MySqlCommand("INSERT INTO reservation_rooms (reservation_id,room_id,weekday_rate,weekend_rate,extra_guest_fee) VALUES (@reservation,@room,@weekday,@weekend,@extra)", connection, transaction))
+                    {
+                        command.Parameters.AddWithValue("@reservation", reservationId);
+                        command.Parameters.AddWithValue("@room", roomId);
+                        command.Parameters.AddWithValue("@weekday", weekdayRate);
+                        command.Parameters.AddWithValue("@weekend", weekendRate);
+                        command.Parameters.AddWithValue("@extra", extraGuestFee);
+                        command.ExecuteNonQuery();
+                    }
+                }
+                else
+                {
+                    using (var command = new MySqlCommand("UPDATE reservations SET check_in_date=@in,check_out_date=@out,adults=@adults WHERE booking_ref=@ref", connection, transaction))
+                    {
+                        command.Parameters.AddWithValue("@in", reservation.CheckIn);
+                        command.Parameters.AddWithValue("@out", reservation.CheckOut);
+                        command.Parameters.AddWithValue("@adults", reservation.Guests);
+                        command.Parameters.AddWithValue("@ref", reservation.BookingNo);
+                        command.ExecuteNonQuery();
+                    }
+                    using (var command = new MySqlCommand("UPDATE reservation_rooms rr JOIN reservations r ON r.reservation_id=rr.reservation_id SET rr.room_id=@room,rr.weekday_rate=@weekday,rr.weekend_rate=@weekend,rr.extra_guest_fee=@extra WHERE r.booking_ref=@ref", connection, transaction))
+                    {
+                        command.Parameters.AddWithValue("@room", roomId);
+                        command.Parameters.AddWithValue("@weekday", weekdayRate);
+                        command.Parameters.AddWithValue("@weekend", weekendRate);
+                        command.Parameters.AddWithValue("@extra", extraGuestFee);
+                        command.Parameters.AddWithValue("@ref", reservation.BookingNo);
+                        command.ExecuteNonQuery();
+                    }
+                }
+            });
+
             if (isNew)
                 _reservations.Add(reservation);
-
-            // TODO: Save the reservation to your database here.
 
             ClearDetails();
             RefreshGrid();
 
             MessageBox.Show(
-                "Reservation " + reservation.BookingNo + " saved for this session. Connect your database to save it permanently.",
+                "Reservation " + reservation.BookingNo + " saved.",
                 "Reservation Saved",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Information
             );
         }
 
-        // TODO: Replace the sample reservations with a query to your database.
-        private void LoadSampleReservations()
+        private void LoadReservations()
         {
-            _reservations.Add(new ReservationRecord { BookingNo = "RSV-1001", GuestName = "Maria Santos", RoomNo = "205", CheckIn = DateTime.Today.AddDays(-3), CheckOut = DateTime.Today, Guests = 2, Status = "Checked-In" });
-            _reservations.Add(new ReservationRecord { BookingNo = "RSV-1002", GuestName = "Juan dela Cruz", RoomNo = "101", CheckIn = DateTime.Today.AddDays(-2), CheckOut = DateTime.Today, Guests = 2, Status = "Checked-In" });
-            _reservations.Add(new ReservationRecord { BookingNo = "RSV-1003", GuestName = "Liza Mendoza", RoomNo = "206", CheckIn = DateTime.Today.AddDays(2), CheckOut = DateTime.Today.AddDays(4), Guests = 2, Status = "Confirmed" });
-            _reservations.Add(new ReservationRecord { BookingNo = "RSV-1004", GuestName = "Carlo Ramos", RoomNo = "301", CheckIn = DateTime.Today.AddDays(5), CheckOut = DateTime.Today.AddDays(7), Guests = 4, Status = "Confirmed" });
-            _reservations.Add(new ReservationRecord { BookingNo = "RSV-1005", GuestName = "Rosa Lim", RoomNo = "102", CheckIn = DateTime.Today.AddDays(1), CheckOut = DateTime.Today.AddDays(2), Guests = 1, Status = "Cancelled" });
+            _reservations.Clear();
+            DataTable table = DbHelper.GetTable("SELECT r.booking_ref,g.full_name,rm.room_number,r.check_in_date,r.check_out_date,r.adults,r.status FROM reservations r JOIN guests g ON g.guest_id=r.guest_id JOIN reservation_rooms rr ON rr.reservation_id=r.reservation_id JOIN rooms rm ON rm.room_id=rr.room_id ORDER BY r.check_in_date");
+            foreach (DataRow row in table.Rows)
+                _reservations.Add(new ReservationRecord { BookingNo=row["booking_ref"].ToString(), GuestName=row["full_name"].ToString(), RoomNo=row["room_number"].ToString(), CheckIn=Convert.ToDateTime(row["check_in_date"]), CheckOut=Convert.ToDateTime(row["check_out_date"]), Guests=Convert.ToInt32(row["adults"]), Status=row["status"].ToString().Replace("CheckedIn", "Checked-In").Replace("CheckedOut", "Checked-Out") });
+        }
+
+        private void LoadAvailableRooms()
+        {
+            cmbRoomNo.Items.Clear();
+            DataTable table = DbHelper.GetTable("SELECT room_number FROM rooms WHERE status NOT IN ('Maintenance','Cleaning') ORDER BY room_number");
+            foreach (DataRow row in table.Rows) cmbRoomNo.Items.Add(row["room_number"].ToString());
         }
 
         private string NextBookingNo()
         {
-            return "RSV-" + (_nextBookingNumber++);
+            return "RSV-" + Guid.NewGuid().ToString("N").Substring(0, 12).ToUpperInvariant();
         }
 
         private void RefreshGrid()
@@ -339,7 +419,7 @@ namespace hotelReservation.UserControls
 
             txtBookingNo.Text = "Auto-generated";
             txtGuestName.Clear();
-            cmbRoomNo.SelectedIndex = 0;
+            cmbRoomNo.SelectedIndex = cmbRoomNo.Items.Count > 0 ? 0 : -1;
             dtpCheckIn.Value = DateTime.Today;
             dtpCheckOut.Value = DateTime.Today.AddDays(1);
             numGuests.Value = 1;
@@ -350,12 +430,14 @@ namespace hotelReservation.UserControls
 
         private void SetDetailsReadOnly(bool readOnly)
         {
+            bool hasRooms = cmbRoomNo.Items.Count > 0;
+
             txtGuestName.ReadOnly = readOnly;
-            cmbRoomNo.Enabled = !readOnly;
+            cmbRoomNo.Enabled = !readOnly && hasRooms;
             dtpCheckIn.Enabled = !readOnly;
             dtpCheckOut.Enabled = !readOnly;
             numGuests.Enabled = !readOnly;
-            btnSaveReservation.Enabled = !readOnly;
+            btnSaveReservation.Enabled = !readOnly && hasRooms;
         }
     }
 }

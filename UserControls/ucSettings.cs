@@ -7,6 +7,8 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using MySql.Data.MySqlClient;
+using hotelReservation.Data;
 
 namespace hotelReservation.UserControls
 {
@@ -33,7 +35,7 @@ namespace hotelReservation.UserControls
         {
             InitializeComponent();
 
-            _saved = LoadSampleSettings(); // TODO: load the saved settings from your database
+            _saved = LoadSettings();
             ShowSettings(_saved);
         }
 
@@ -107,10 +109,11 @@ namespace hotelReservation.UserControls
 
             _saved = ReadSettings();
 
-            // TODO: Save the settings to your database here.
+            SaveSetting("HotelName", _saved.HotelName);
+            SaveSetting("Address", _saved.Address); SaveSetting("Phone", _saved.Phone); SaveSetting("Email", _saved.Email); SaveSetting("Tin", _saved.Tin); SaveSetting("CheckInTime", _saved.CheckInTime.ToString()); SaveSetting("CheckOutTime", _saved.CheckOutTime.ToString()); SaveSetting("VatRate", _saved.VatRate.ToString()); SaveSetting("DefaultPaymentMethod", _saved.DefaultPaymentMethod); SaveSetting("FreeCancelDays", _saved.FreeCancelDays.ToString()); SaveSetting("ReceiptFooter", _saved.ReceiptFooter);
 
             MessageBox.Show(
-                "Settings saved for this session. Connect your database to save them permanently.",
+                "Settings saved.",
                 "Settings Saved",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Information
@@ -132,24 +135,13 @@ namespace hotelReservation.UserControls
             ShowSettings(_saved);
         }
 
-        // TODO: Replace the sample settings with a query to your database.
-        private SettingsData LoadSampleSettings()
+        private SettingsData LoadSettings()
         {
-            return new SettingsData
-            {
-                HotelName = "Lumina Hotel",
-                Address = "123 Sample Street, Sample City",
-                Phone = "+63 82 555 0100",
-                Email = "frontdesk@luminahotel.com",
-                Tin = "123-456-789-000",
-                CheckInTime = new TimeSpan(14, 0, 0),
-                CheckOutTime = new TimeSpan(12, 0, 0),
-                VatRate = 12m,
-                DefaultPaymentMethod = "Cash",
-                FreeCancelDays = 2,
-                ReceiptFooter = "Thank you for staying with us!"
-            };
+            DataTable t=DbHelper.GetTable("SELECT setting_key,setting_value FROM settings"); var d=new Dictionary<string,string>(); foreach(DataRow r in t.Rows)d[r[0].ToString()]=r[1].ToString(); TimeSpan ci;TimeSpan co;decimal vat;int days; TimeSpan.TryParse(Get(d,"CheckInTime","14:00"),out ci);TimeSpan.TryParse(Get(d,"CheckOutTime","12:00"),out co);decimal.TryParse(Get(d,"VatRate","0"),out vat);int.TryParse(Get(d,"FreeCancelDays","0"),out days); return new SettingsData { HotelName=Get(d,"HotelName",""),Address=Get(d,"Address",""),Phone=Get(d,"Phone",""),Email=Get(d,"Email",""),Tin=Get(d,"Tin",""),CheckInTime=ci,CheckOutTime=co,VatRate=vat,DefaultPaymentMethod=Get(d,"DefaultPaymentMethod","Cash"),FreeCancelDays=days,ReceiptFooter=Get(d,"ReceiptFooter","") };
         }
+
+        private static string Get(Dictionary<string,string> values,string key,string fallback) { string value; return values.TryGetValue(key,out value)?value:fallback; }
+        private static void SaveSetting(string key,string value) { DbHelper.Execute("INSERT INTO settings(setting_key,setting_value) VALUES(@key,@value) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value)",new MySqlParameter("@key",key),new MySqlParameter("@value",value ?? "")); }
 
         private void ShowSettings(SettingsData settings)
         {

@@ -7,6 +7,9 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using MySql.Data.MySqlClient;
+using hotelReservation.Data;
+using hotelReservation.Helpers;
 
 namespace hotelReservation.UserControls
 {
@@ -28,7 +31,7 @@ namespace hotelReservation.UserControls
         {
             InitializeComponent();
 
-            LoadSampleUsers(); // TODO: remove when the database is connected
+            LoadUsers();
             RefreshGrid();
             ClearDetails();
         }
@@ -103,7 +106,8 @@ namespace hotelReservation.UserControls
             if (result != DialogResult.Yes)
                 return;
 
-            // TODO: Delete the account from your database here.
+            // Keep the account row: reservations and charges may reference this user.
+            DbHelper.Execute("UPDATE users SET is_active=0 WHERE username=@username", new MySqlParameter("@username", user.Username));
 
             _users.Remove(user);
 
@@ -115,7 +119,7 @@ namespace hotelReservation.UserControls
 
         private void btnRefresh_Click(object sender, EventArgs e)
         {
-            // TODO: Reload the user accounts from your database here.
+            LoadUsers();
             RefreshGrid();
         }
 
@@ -239,29 +243,30 @@ namespace hotelReservation.UserControls
             if (isNew)
                 _users.Add(user);
 
-            // TODO: Save the account to your database here.
-            // On the server, use a salted password hash such as PBKDF2 or BCrypt instead of plain SHA-256.
+            string dbRole = role == "Administrator" ? "Admin" : "FrontDesk";
+            if (isNew)
+                DbHelper.Execute("INSERT INTO users(username,password_hash,full_name,role,is_active) VALUES(@username,@hash,@name,@role,@active)", new MySqlParameter("@username", user.Username), new MySqlParameter("@hash", user.PasswordHash), new MySqlParameter("@name", user.FullName), new MySqlParameter("@role", dbRole), new MySqlParameter("@active", user.IsActive));
+            else if (changingPassword)
+                DbHelper.Execute("UPDATE users SET full_name=@name,role=@role,is_active=@active,password_hash=@hash WHERE username=@username", new MySqlParameter("@name", user.FullName), new MySqlParameter("@role", dbRole), new MySqlParameter("@active", user.IsActive), new MySqlParameter("@hash", user.PasswordHash), new MySqlParameter("@username", user.Username));
+            else
+                DbHelper.Execute("UPDATE users SET full_name=@name,role=@role,is_active=@active WHERE username=@username", new MySqlParameter("@name", user.FullName), new MySqlParameter("@role", dbRole), new MySqlParameter("@active", user.IsActive), new MySqlParameter("@username", user.Username));
 
             ClearDetails();
             RefreshGrid();
 
             MessageBox.Show(
-                "Account for " + user.Username + " saved for this session. Connect your database to save it permanently.",
+                "Account for " + user.Username + " saved.",
                 "User Saved",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Information
             );
         }
 
-        // TODO: Replace the sample accounts with a query to your database.
-        private void LoadSampleUsers()
+        private void LoadUsers()
         {
-            _users.Add(new UserRecord { Username = "elena.cruz", FullName = "Elena Cruz", Role = "Administrator", IsActive = true, PasswordHash = HashPassword("Password123") });
-            _users.Add(new UserRecord { Username = "mark.dizon", FullName = "Mark Dizon", Role = "Manager", IsActive = true, PasswordHash = HashPassword("Password123") });
-            _users.Add(new UserRecord { Username = "anna.bautista", FullName = "Anna Bautista", Role = "Front Desk", IsActive = true, PasswordHash = HashPassword("Password123") });
-            _users.Add(new UserRecord { Username = "paolo.santos", FullName = "Paolo Santos", Role = "Billing", IsActive = true, PasswordHash = HashPassword("Password123") });
-            _users.Add(new UserRecord { Username = "grace.flores", FullName = "Grace Flores", Role = "Housekeeping", IsActive = true, PasswordHash = HashPassword("Password123") });
-            _users.Add(new UserRecord { Username = "ben.tan", FullName = "Ben Tan", Role = "Front Desk", IsActive = false, PasswordHash = HashPassword("Password123") });
+            _users.Clear();
+            DataTable table=DbHelper.GetTable("SELECT username,full_name,role,is_active,password_hash FROM users ORDER BY username");
+            foreach(DataRow row in table.Rows) _users.Add(new UserRecord { Username=row["username"].ToString(),FullName=row["full_name"].ToString(),Role=row["role"].ToString()=="Admin"?"Administrator":"Front Desk",IsActive=Convert.ToBoolean(row["is_active"]),PasswordHash=row["password_hash"].ToString() });
         }
 
         private void RefreshGrid()
@@ -327,12 +332,7 @@ namespace hotelReservation.UserControls
 
         private string HashPassword(string password)
         {
-            using (System.Security.Cryptography.SHA256 sha =
-                System.Security.Cryptography.SHA256.Create())
-            {
-                byte[] hash = sha.ComputeHash(Encoding.UTF8.GetBytes(password));
-                return Convert.ToBase64String(hash);
-            }
+            return PasswordHasher.Hash(password);
         }
 
         private UserRecord GetSelectedUser()

@@ -7,6 +7,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using hotelReservation.Data;
 
 namespace hotelReservation.UserControls
 {
@@ -35,7 +36,7 @@ namespace hotelReservation.UserControls
             dtpFrom.Value = DateTime.Today.AddDays(-30);
             dtpTo.Value = DateTime.Today;
 
-            LoadSampleStays(); // TODO: remove when the database is connected
+            LoadStays();
             GenerateReport();
         }
 
@@ -90,20 +91,29 @@ namespace hotelReservation.UserControls
             );
         }
 
-        // TODO: Replace the sample stays with a query to your database.
-        private void LoadSampleStays()
+        private void LoadStays()
         {
-            _stays.Add(new StayRecord { RoomType = "Family", CheckIn = DateTime.Today.AddDays(-25), CheckOut = DateTime.Today.AddDays(-22), Status = "Checked-Out", Amount = 15000m });
-            _stays.Add(new StayRecord { RoomType = "Deluxe", CheckIn = DateTime.Today.AddDays(-20), CheckOut = DateTime.Today.AddDays(-17), Status = "Checked-Out", Amount = 12350m });
-            _stays.Add(new StayRecord { RoomType = "Standard", CheckIn = DateTime.Today.AddDays(-15), CheckOut = DateTime.Today.AddDays(-13), Status = "Checked-Out", Amount = 5780m });
-            _stays.Add(new StayRecord { RoomType = "Suite", CheckIn = DateTime.Today.AddDays(-12), CheckOut = DateTime.Today.AddDays(-9), Status = "Checked-Out", Amount = 22500m });
-            _stays.Add(new StayRecord { RoomType = "Family", CheckIn = DateTime.Today.AddDays(-10), CheckOut = DateTime.Today.AddDays(-7), Status = "Checked-Out", Amount = 15400m });
-            _stays.Add(new StayRecord { RoomType = "Deluxe", CheckIn = DateTime.Today.AddDays(-8), CheckOut = DateTime.Today.AddDays(-5), Status = "Checked-Out", Amount = 12850m });
-            _stays.Add(new StayRecord { RoomType = "Standard", CheckIn = DateTime.Today.AddDays(-6), CheckOut = DateTime.Today.AddDays(-4), Status = "Checked-Out", Amount = 5600m });
-            _stays.Add(new StayRecord { RoomType = "Standard", CheckIn = DateTime.Today.AddDays(-4), CheckOut = DateTime.Today.AddDays(-3), Status = "Checked-Out", Amount = 2500m });
-            _stays.Add(new StayRecord { RoomType = "Suite", CheckIn = DateTime.Today.AddDays(-5), CheckOut = DateTime.Today.AddDays(-2), Status = "Checked-Out", Amount = 19500m });
-            _stays.Add(new StayRecord { RoomType = "Deluxe", CheckIn = DateTime.Today.AddDays(-3), CheckOut = DateTime.Today.AddDays(-1), Status = "Checked-Out", Amount = 8500m });
-            _stays.Add(new StayRecord { RoomType = "Deluxe", CheckIn = DateTime.Today.AddDays(-3), CheckOut = DateTime.Today, Status = "Checked-In", Amount = 12850m });
+            _stays.Clear();
+            DataTable table = DbHelper.GetTable(
+                "SELECT rt.type_name,COALESCE(r.actual_check_in,r.check_in_date) AS check_in,COALESCE(r.actual_check_out,r.check_out_date) AS check_out,r.status, " +
+                "(rr.weekday_rate * DATEDIFF(r.check_out_date,r.check_in_date) + " +
+                "COALESCE((SELECT SUM(c.amount) FROM charges c WHERE c.reservation_id=r.reservation_id),0) - " +
+                "COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.reservation_id=r.reservation_id),0)) AS amount " +
+                "FROM reservations r JOIN reservation_rooms rr ON rr.reservation_id=r.reservation_id " +
+                "JOIN rooms rm ON rm.room_id=rr.room_id JOIN room_types rt ON rt.room_type_id=rm.room_type_id " +
+                "WHERE r.status<>'Cancelled'");
+
+            foreach (DataRow row in table.Rows)
+            {
+                _stays.Add(new StayRecord
+                {
+                    RoomType = row["type_name"].ToString(),
+                    CheckIn = Convert.ToDateTime(row["check_in"]),
+                    CheckOut = Convert.ToDateTime(row["check_out"]),
+                    Status = row["status"].ToString(),
+                    Amount = Convert.ToDecimal(row["amount"])
+                });
+            }
         }
 
         private void GenerateReport()

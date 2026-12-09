@@ -7,6 +7,8 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using MySql.Data.MySqlClient;
+using hotelReservation.Data;
 
 namespace hotelReservation.UserControls
 {
@@ -30,12 +32,9 @@ namespace hotelReservation.UserControls
                 return;
             }
 
-            MessageBox.Show(
-                "Reservation search is ready. Database connection is needed to retrieve reservation details.",
-                "Search Reservation",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Information
-            );
+            DataTable table = DbHelper.GetTable("SELECT r.booking_ref,g.full_name,g.phone,g.email,rm.room_number,rt.type_name,r.adults,r.check_in_date FROM reservations r JOIN guests g ON g.guest_id=r.guest_id JOIN reservation_rooms rr ON rr.reservation_id=r.reservation_id JOIN rooms rm ON rm.room_id=rr.room_id JOIN room_types rt ON rt.room_type_id=rm.room_type_id WHERE r.booking_ref=@ref AND r.status='Confirmed' LIMIT 1", new MySqlParameter("@ref", txtReservationNo.Text.Trim()));
+            if (table.Rows.Count == 0) { MessageBox.Show("Confirmed reservation not found.", "Search Reservation", MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
+            DataRow row=table.Rows[0]; txtGuestName.Text=row["full_name"].ToString(); txtPhone.Text=row["phone"].ToString(); txtEmail.Text=row["email"].ToString(); txtRoomNo.Text=row["room_number"].ToString(); txtRoomType.Text=row["type_name"].ToString(); numGuests.Value=Convert.ToDecimal(row["adults"]); dtpCheckIn.Value=Convert.ToDateTime(row["check_in_date"]);
         }
 
         private void btnConfirm_Click(object sender, EventArgs e)
@@ -53,12 +52,21 @@ namespace hotelReservation.UserControls
                 return;
             }
 
-            MessageBox.Show(
-                "Check-in details validated. Connect your database to save the transaction.",
-                "Check-In",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Information
-            );
+            DbHelper.ExecuteInTransaction((connection, transaction) =>
+            {
+                using (var command = new MySqlCommand("UPDATE reservations SET status='CheckedIn', actual_check_in=NOW() WHERE booking_ref=@ref AND status='Confirmed'", connection, transaction))
+                {
+                    command.Parameters.AddWithValue("@ref", txtReservationNo.Text.Trim());
+                    if (command.ExecuteNonQuery() != 1)
+                        throw new InvalidOperationException("The reservation is no longer confirmed.");
+                }
+                using (var command = new MySqlCommand("UPDATE rooms SET status='Occupied' WHERE room_number=@room", connection, transaction))
+                {
+                    command.Parameters.AddWithValue("@room", txtRoomNo.Text.Trim());
+                    command.ExecuteNonQuery();
+                }
+            });
+            MessageBox.Show("Check-in completed.", "Check-In", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         private void btnClear_Click(object sender, EventArgs e)

@@ -7,6 +7,9 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using MySql.Data.MySqlClient;
+using hotelReservation.Data;
+using hotelReservation.Helpers;
 
 namespace hotelReservation.UserControls
 {
@@ -36,7 +39,6 @@ namespace hotelReservation.UserControls
             InitializeComponent();
 
             SetupGrid();
-            LoadSampleFolios(); // TODO: remove when the database is connected
             RefreshFolio();
         }
 
@@ -128,6 +130,8 @@ namespace hotelReservation.UserControls
             if (reference.Length > 0)
                 description += " (Ref: " + reference + ")";
 
+            string paymentType = amount >= balance ? "Full" : "Partial";
+            DbHelper.Execute("INSERT INTO payments (reservation_id,amount,method,payment_type,amount_tendered,change_given,reference_no,received_by) SELECT reservation_id,@amount,@method,@type,@tender,@change,@reference,@user FROM reservations WHERE booking_ref=@ref", new MySqlParameter("@amount", amount), new MySqlParameter("@method", method), new MySqlParameter("@type", paymentType), new MySqlParameter("@tender", amount), new MySqlParameter("@change", 0m), new MySqlParameter("@reference", string.IsNullOrEmpty(reference) ? (object)DBNull.Value : reference), new MySqlParameter("@user", Session.CurrentUser.UserId), new MySqlParameter("@ref", _folio.ReservationNo));
             _folio.Lines.Add(new FolioLine
             {
                 Date = DateTime.Now,
@@ -140,7 +144,7 @@ namespace hotelReservation.UserControls
             RefreshFolio();
 
             MessageBox.Show(
-                "Payment recorded for this session. Connect your database to save it permanently.",
+                "Payment recorded successfully.",
                 "Payment Recorded",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Information
@@ -199,45 +203,30 @@ namespace hotelReservation.UserControls
             dgvFolio.Columns["Amount"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
         }
 
-        // TODO: Replace the sample folios with a query to your database.
         private void LoadSampleFolios()
         {
-            _folios.Add(new Folio
-            {
-                ReservationNo = "RSV-1001",
-                GuestName = "Maria Santos",
-                RoomNo = "205",
-                RoomType = "Deluxe",
-                Lines = new List<FolioLine>
-                {
-                    new FolioLine { Date = DateTime.Today.AddDays(-3), Description = "Room charge - Night 1", Amount = 4000m },
-                    new FolioLine { Date = DateTime.Today.AddDays(-2), Description = "Room charge - Night 2", Amount = 4000m },
-                    new FolioLine { Date = DateTime.Today.AddDays(-1), Description = "Room charge - Night 3", Amount = 4000m },
-                    new FolioLine { Date = DateTime.Today.AddDays(-1), Description = "Minibar", Amount = 350m },
-                    new FolioLine { Date = DateTime.Today, Description = "Laundry", Amount = 500m },
-                    new FolioLine { Date = DateTime.Today.AddDays(-3), Description = "Payment - Cash (deposit)", Amount = -5000m }
-                }
-            });
-
-            _folios.Add(new Folio
-            {
-                ReservationNo = "RSV-1002",
-                GuestName = "Juan dela Cruz",
-                RoomNo = "101",
-                RoomType = "Standard",
-                Lines = new List<FolioLine>
-                {
-                    new FolioLine { Date = DateTime.Today.AddDays(-2), Description = "Room charge - Night 1", Amount = 2500m },
-                    new FolioLine { Date = DateTime.Today.AddDays(-1), Description = "Room charge - Night 2", Amount = 2500m },
-                    new FolioLine { Date = DateTime.Today, Description = "Restaurant", Amount = 780m }
-                }
-            });
+            _folios.Clear();
         }
 
         private Folio FindFolio(string reservationNo)
         {
-            return _folios.FirstOrDefault(f =>
-                string.Equals(f.ReservationNo, reservationNo, StringComparison.OrdinalIgnoreCase));
+            DataTable table = DbHelper.GetTable("SELECT r.booking_ref,g.full_name,rm.room_number,rt.type_name,r.check_in_date,r.check_out_date,IFNULL(rrm.weekday_rate,0) weekday_rate,IFNULL(rrm.weekend_rate,0) weekend_rate FROM reservations r JOIN guests g ON g.guest_id=r.guest_id JOIN reservation_rooms rrm ON rrm.reservation_id=r.reservation_id JOIN rooms rm ON rm.room_id=rrm.room_id JOIN room_types rt ON rt.room_type_id=rm.room_type_id WHERE r.booking_ref=@ref LIMIT 1", new MySqlParameter("@ref", reservationNo));
+            if (table.Rows.Count == 0) return null;
+            DataRow row = table.Rows[0];
+            Folio folio = new Folio { ReservationNo=row["booking_ref"].ToString(), GuestName=row["full_name"].ToString(), RoomNo=row["room_number"].ToString(), RoomType=row["type_name"].ToString(), Lines=new List<FolioLine>() };
+            int nights = Math.Max(1, (Convert.ToDateTime(row["check_out_date"]) - Convert.ToDateTime(row["check_in_date"])).Days);
+            decimal weekdayRate = Convert.ToDecimal(row["weekday_rate"]);
+            decimal weekendRate = Convert.ToDecimal(row["weekend_rate"]);
+            DateTime checkIn = Convert.ToDateTime(row["check_in_date"]);
+            for (int i = 0; i < nights; i++)
+            {
+                DateTime night = checkIn.AddDays(i);
+                decimal nightRate = night.DayOfWeek == DayOfWeek.Saturday || night.DayOfWeek == DayOfWeek.Sunday ? weekendRate : weekdayRate;
+                folio.Lines.Add(new FolioLine { Date = night, Description = "Room charge - Night " + (i + 1), Amount = nightRate });
+            }
+            DataTable charges = DbHelper.GetTable("SELECT c.description,c.amount,c.charged_at FROM charges c JOIN reservations r ON r.reservation_id=c.reservation_id WHERE r.booking_ref=@ref UNION ALL SELECT CONCAT('Payment - ',p.method),-p.amount,p.paid_at FROM payments p JOIN reservations r ON r.reservation_id=p.reservation_id WHERE r.booking_ref=@ref", new MySqlParameter("@ref", reservationNo));
+            foreach (DataRow charge in charges.Rows) folio.Lines.Add(new FolioLine { Date=Convert.ToDateTime(charge[2]), Description=charge[0].ToString(), Amount=Convert.ToDecimal(charge[1]) });
+            return folio;
         }
 
         private void ShowFolio(Folio folio)

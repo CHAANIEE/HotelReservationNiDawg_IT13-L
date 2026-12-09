@@ -7,6 +7,9 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using MySql.Data.MySqlClient;
+using hotelReservation.Data;
+using hotelReservation.Helpers;
 
 namespace hotelReservation.UserControls
 {
@@ -21,7 +24,9 @@ namespace hotelReservation.UserControls
             public DateTime CheckInDate { get; set; }
             public DateTime CheckOutDate { get; set; }
             public decimal RatePerNight { get; set; }
+            public decimal WeekendRate { get; set; }
             public decimal ExtraCharges { get; set; }
+            public decimal Payments { get; set; }
         }
 
         private StayRecord _currentStay;
@@ -104,12 +109,33 @@ namespace hotelReservation.UserControls
             if (result != DialogResult.Yes)
                 return;
 
-            MessageBox.Show(
-                "Check-out details validated. Connect your database to save the payment and update the room status.",
-                "Check-Out",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Information
-            );
+            DbHelper.ExecuteInTransaction((connection, transaction) =>
+            {
+                if (_totalDue > 0m)
+                {
+                    using (var payment = new MySqlCommand("INSERT INTO payments (reservation_id,amount,method,payment_type,amount_tendered,change_given,received_by) SELECT reservation_id,@amount,'Cash','Full',@tender,@change,@user FROM reservations WHERE booking_ref=@ref", connection, transaction))
+                    {
+                        payment.Parameters.AddWithValue("@amount", _totalDue);
+                        payment.Parameters.AddWithValue("@tender", amountPaid);
+                        payment.Parameters.AddWithValue("@change", amountPaid - _totalDue);
+                        payment.Parameters.AddWithValue("@user", Session.CurrentUser.UserId);
+                        payment.Parameters.AddWithValue("@ref", _currentStay.ReservationNo);
+                        payment.ExecuteNonQuery();
+                    }
+                }
+                using (var command = new MySqlCommand("UPDATE reservations SET status='CheckedOut', actual_check_out=NOW() WHERE booking_ref=@ref AND status='CheckedIn'", connection, transaction))
+                {
+                    command.Parameters.AddWithValue("@ref", _currentStay.ReservationNo);
+                    if (command.ExecuteNonQuery() != 1)
+                        throw new InvalidOperationException("The reservation is no longer checked in.");
+                }
+                using (var command = new MySqlCommand("UPDATE rooms SET status='Available' WHERE room_number=@room", connection, transaction))
+                {
+                    command.Parameters.AddWithValue("@room", _currentStay.RoomNo);
+                    command.ExecuteNonQuery();
+                }
+            });
+            MessageBox.Show("Check-out completed.", "Check-Out", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         private void btnClear_Click(object sender, EventArgs e)
@@ -119,37 +145,10 @@ namespace hotelReservation.UserControls
             txtReservationNo.Focus();
         }
 
-        // TODO: Replace this sample lookup with a query to your database.
         private StayRecord FindCheckedInStay(string reservationNo)
         {
-            List<StayRecord> checkedIn = new List<StayRecord>
-            {
-                new StayRecord
-                {
-                    ReservationNo = "RSV-1001",
-                    GuestName = "Maria Santos",
-                    RoomNo = "205",
-                    RoomType = "Deluxe",
-                    CheckInDate = DateTime.Today.AddDays(-3),
-                    CheckOutDate = DateTime.Today,
-                    RatePerNight = 4000m,
-                    ExtraCharges = 850m
-                },
-                new StayRecord
-                {
-                    ReservationNo = "RSV-1002",
-                    GuestName = "Juan dela Cruz",
-                    RoomNo = "101",
-                    RoomType = "Standard",
-                    CheckInDate = DateTime.Today.AddDays(-2),
-                    CheckOutDate = DateTime.Today,
-                    RatePerNight = 2500m,
-                    ExtraCharges = 0m
-                }
-            };
-
-            return checkedIn.FirstOrDefault(s =>
-                string.Equals(s.ReservationNo, reservationNo, StringComparison.OrdinalIgnoreCase));
+            DataTable table=DbHelper.GetTable("SELECT r.booking_ref,g.full_name,rm.room_number,rt.type_name,r.actual_check_in,CURDATE() AS check_out_date,IFNULL(rr.weekday_rate,0) rate,IFNULL(rr.weekend_rate,0) weekend_rate,IFNULL((SELECT SUM(c.amount) FROM charges c WHERE c.reservation_id=r.reservation_id),0) extras,IFNULL((SELECT SUM(p.amount) FROM payments p WHERE p.reservation_id=r.reservation_id),0) paid FROM reservations r JOIN guests g ON g.guest_id=r.guest_id JOIN reservation_rooms rr ON rr.reservation_id=r.reservation_id JOIN rooms rm ON rm.room_id=rr.room_id JOIN room_types rt ON rt.room_type_id=rm.room_type_id WHERE r.booking_ref=@ref AND r.status='CheckedIn' LIMIT 1", new MySqlParameter("@ref", reservationNo));
+            if(table.Rows.Count==0)return null; DataRow row=table.Rows[0]; return new StayRecord { ReservationNo=row["booking_ref"].ToString(),GuestName=row["full_name"].ToString(),RoomNo=row["room_number"].ToString(),RoomType=row["type_name"].ToString(),CheckInDate=Convert.ToDateTime(row["actual_check_in"]),CheckOutDate=Convert.ToDateTime(row["check_out_date"]),RatePerNight=Convert.ToDecimal(row["rate"]),WeekendRate=Convert.ToDecimal(row["weekend_rate"]),ExtraCharges=Convert.ToDecimal(row["extras"]),Payments=Convert.ToDecimal(row["paid"]) };
         }
 
         private void ShowStay(StayRecord stay)
@@ -157,8 +156,16 @@ namespace hotelReservation.UserControls
             _currentStay = stay;
 
             int nights = Math.Max(1, (stay.CheckOutDate.Date - stay.CheckInDate.Date).Days);
-            decimal roomCharges = stay.RatePerNight * nights;
-            _totalDue = roomCharges + stay.ExtraCharges;
+            decimal roomCharges = 0m;
+            for (int i = 0; i < nights; i++)
+            {
+                DateTime night = stay.CheckInDate.Date.AddDays(i);
+                roomCharges += night.DayOfWeek == DayOfWeek.Saturday || night.DayOfWeek == DayOfWeek.Sunday
+                    ? stay.WeekendRate
+                    : stay.RatePerNight;
+            }
+            decimal grossTotal = roomCharges + stay.ExtraCharges;
+            _totalDue = Math.Max(0m, grossTotal - stay.Payments);
 
             txtGuestName.Text = stay.GuestName;
             txtRoomNo.Text = stay.RoomNo;
@@ -169,7 +176,7 @@ namespace hotelReservation.UserControls
             txtNights.Text = nights.ToString();
             txtRoomCharges.Text = FormatPeso(roomCharges);
             txtExtraCharges.Text = FormatPeso(stay.ExtraCharges);
-            txtTotalDue.Text = FormatPeso(_totalDue);
+            txtTotalDue.Text = FormatPeso(grossTotal);
 
             txtAmountPaid.Clear();
             UpdateBalance();

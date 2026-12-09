@@ -7,6 +7,8 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using MySql.Data.MySqlClient;
+using hotelReservation.Data;
 
 namespace hotelReservation.UserControls
 {
@@ -31,7 +33,7 @@ namespace hotelReservation.UserControls
         {
             InitializeComponent();
 
-            LoadSampleGuests(); // TODO: remove when the database is connected
+            LoadGuests();
             RefreshGrid();
             ClearDetails();
         }
@@ -106,7 +108,9 @@ namespace hotelReservation.UserControls
             if (result != DialogResult.Yes)
                 return;
 
-            // TODO: Delete the guest from your database here.
+            int guestId;
+            if (int.TryParse(guest.GuestId.Replace("G-", ""), out guestId))
+                DbHelper.Execute("DELETE FROM guests WHERE guest_id = @id", new MySqlParameter("@id", guestId));
 
             _guests.Remove(guest);
 
@@ -118,7 +122,7 @@ namespace hotelReservation.UserControls
 
         private void btnRefresh_Click(object sender, EventArgs e)
         {
-            // TODO: Reload the guests from your database here.
+            LoadGuests();
             RefreshGrid();
         }
 
@@ -197,7 +201,7 @@ namespace hotelReservation.UserControls
 
             bool isNew = _editing == null;
             GuestRecord guest = isNew
-                ? new GuestRecord { GuestId = NextGuestId(), TotalStays = 0 }
+                ? new GuestRecord { TotalStays = 0 }
                 : _editing;
 
             guest.FullName = fullName;
@@ -209,33 +213,40 @@ namespace hotelReservation.UserControls
             if (isNew)
                 _guests.Add(guest);
 
-            // TODO: Save the guest to your database here.
+            var parameters = new[]
+            {
+                new MySqlParameter("@name", guest.FullName), new MySqlParameter("@phone", guest.Phone),
+                new MySqlParameter("@email", (object)guest.Email ?? DBNull.Value), new MySqlParameter("@idType", guest.IdType),
+                new MySqlParameter("@idNumber", guest.IdNumber)
+            };
+            int guestId;
+            if (isNew)
+            {
+                long id = DbHelper.InsertAndGetId("INSERT INTO guests (full_name, phone, email, id_type, id_number) VALUES (@name,@phone,@email,@idType,@idNumber)", parameters);
+                guest.GuestId = "G-" + id.ToString("0000");
+            }
+            else if (int.TryParse(guest.GuestId.Replace("G-", ""), out guestId))
+            {
+                DbHelper.Execute("UPDATE guests SET full_name=@name, phone=@phone, email=@email, id_type=@idType, id_number=@idNumber WHERE guest_id=@id", parameters.Concat(new[] { new MySqlParameter("@id", guestId) }).ToArray());
+            }
 
             ClearDetails();
             RefreshGrid();
 
             MessageBox.Show(
-                "Guest " + guest.GuestId + " saved for this session. Connect your database to save it permanently.",
+                "Guest " + guest.GuestId + " saved.",
                 "Guest Saved",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Information
             );
         }
 
-        // TODO: Replace the sample guests with a query to your database.
-        private void LoadSampleGuests()
+        private void LoadGuests()
         {
-            _guests.Add(new GuestRecord { GuestId = "G-0001", FullName = "Maria Santos", Phone = "0917 555 0101", Email = "maria.santos@email.com", IdType = "Driver's License", IdNumber = "N01-12-345678", TotalStays = 3 });
-            _guests.Add(new GuestRecord { GuestId = "G-0002", FullName = "Juan dela Cruz", Phone = "0918 555 0102", Email = "juan.delacruz@email.com", IdType = "UMID", IdNumber = "0123-4567890-1", TotalStays = 1 });
-            _guests.Add(new GuestRecord { GuestId = "G-0003", FullName = "Liza Mendoza", Phone = "0919 555 0103", Email = "liza.mendoza@email.com", IdType = "PhilSys ID", IdNumber = "1234-5678-9012", TotalStays = 2 });
-            _guests.Add(new GuestRecord { GuestId = "G-0004", FullName = "Carlo Ramos", Phone = "0920 555 0104", Email = "carlo.ramos@email.com", IdType = "Passport", IdNumber = "P1234567B", TotalStays = 1 });
-            _guests.Add(new GuestRecord { GuestId = "G-0005", FullName = "Rosa Lim", Phone = "0921 555 0105", Email = "", IdType = "Driver's License", IdNumber = "D12-34-567890", TotalStays = 2 });
-            _guests.Add(new GuestRecord { GuestId = "G-0006", FullName = "Dan Villanueva", Phone = "0922 555 0106", Email = "dan.villanueva@email.com", IdType = "Other", IdNumber = "ID-7788", TotalStays = 0 });
-        }
-
-        private string NextGuestId()
-        {
-            return "G-" + (_nextGuestNumber++).ToString("0000");
+            _guests.Clear();
+            DataTable table = DbHelper.GetTable("SELECT g.guest_id, g.full_name, g.phone, g.email, g.id_type, g.id_number, COUNT(r.reservation_id) total_stays FROM guests g LEFT JOIN reservations r ON r.guest_id=g.guest_id GROUP BY g.guest_id,g.full_name,g.phone,g.email,g.id_type,g.id_number");
+            foreach (DataRow row in table.Rows)
+                _guests.Add(new GuestRecord { GuestId = "G-" + Convert.ToInt64(row["guest_id"]).ToString("0000"), FullName = row["full_name"].ToString(), Phone = row["phone"].ToString(), Email = row["email"].ToString(), IdType = row["id_type"].ToString(), IdNumber = row["id_number"].ToString(), TotalStays = Convert.ToInt32(row["total_stays"]) });
         }
 
         private void RefreshGrid()

@@ -7,6 +7,8 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using MySql.Data.MySqlClient;
+using hotelReservation.Data;
 
 namespace hotelReservation.UserControls
 {
@@ -28,7 +30,7 @@ namespace hotelReservation.UserControls
         {
             InitializeComponent();
 
-            LoadSampleRates(); // TODO: remove when the database is connected
+            LoadRates();
             RefreshGrid();
             ClearDetails();
         }
@@ -109,7 +111,7 @@ namespace hotelReservation.UserControls
             if (result != DialogResult.Yes)
                 return;
 
-            // TODO: Delete the rate from your database here.
+            DbHelper.Execute("DELETE rr FROM room_rates rr JOIN room_types rt ON rt.room_type_id=rr.room_type_id WHERE rt.type_name=@type AND rr.effective_from=@date", new MySqlParameter("@type", rate.RoomType), new MySqlParameter("@date", rate.EffectiveFrom));
 
             _rates.Remove(rate);
 
@@ -121,7 +123,7 @@ namespace hotelReservation.UserControls
 
         private void btnRefresh_Click(object sender, EventArgs e)
         {
-            // TODO: Reload the rates from your database here.
+            LoadRates();
             RefreshGrid();
         }
 
@@ -210,6 +212,8 @@ namespace hotelReservation.UserControls
 
             bool isNew = _editing == null;
             RateRecord rate = isNew ? new RateRecord() : _editing;
+            string originalRoomType = isNew ? null : rate.RoomType;
+            DateTime originalEffectiveFrom = isNew ? DateTime.MinValue : rate.EffectiveFrom;
 
             rate.RoomType = roomType;
             rate.BaseRate = baseRate;
@@ -220,28 +224,30 @@ namespace hotelReservation.UserControls
             if (isNew)
                 _rates.Add(rate);
 
-            // TODO: Save the rate to your database here.
+            if (isNew)
+            {
+                DbHelper.Execute("INSERT INTO room_rates(room_type_id,rate_plan_id,base_rate,weekend_rate,extra_guest_fee,effective_from) SELECT rt.room_type_id,rp.rate_plan_id,@base,@weekend,@extra,@date FROM room_types rt CROSS JOIN rate_plans rp WHERE rt.type_name=@type AND rp.plan_name='Standard'", new MySqlParameter("@base", rate.BaseRate), new MySqlParameter("@weekend", rate.WeekendRate), new MySqlParameter("@extra", rate.ExtraGuestFee), new MySqlParameter("@date", rate.EffectiveFrom), new MySqlParameter("@type", rate.RoomType));
+            }
+            else
+            {
+                DbHelper.Execute("UPDATE room_rates rr JOIN room_types rt ON rt.room_type_id=rr.room_type_id JOIN rate_plans rp ON rp.rate_plan_id=rr.rate_plan_id SET rr.room_type_id=(SELECT room_type_id FROM room_types WHERE type_name=@type),rr.base_rate=@base,rr.weekend_rate=@weekend,rr.extra_guest_fee=@extra,rr.effective_from=@date WHERE rt.type_name=@oldType AND rp.plan_name='Standard' AND rr.effective_from=@oldDate", new MySqlParameter("@type", rate.RoomType), new MySqlParameter("@base", rate.BaseRate), new MySqlParameter("@weekend", rate.WeekendRate), new MySqlParameter("@extra", rate.ExtraGuestFee), new MySqlParameter("@date", rate.EffectiveFrom), new MySqlParameter("@oldType", originalRoomType), new MySqlParameter("@oldDate", originalEffectiveFrom));
+            }
 
             ClearDetails();
             RefreshGrid();
 
             MessageBox.Show(
-                "The " + roomType + " rate was saved for this session. Connect your database to save it permanently.",
+                "The " + roomType + " rate was saved.",
                 "Rate Saved",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Information
             );
         }
 
-        // TODO: Replace the sample rates with a query to your database.
-        private void LoadSampleRates()
+        private void LoadRates()
         {
-            _rates.Add(new RateRecord { RoomType = "Standard", BaseRate = 2300m, WeekendRate = 2600m, ExtraGuestFee = 300m, EffectiveFrom = DateTime.Today.AddDays(-395) });
-            _rates.Add(new RateRecord { RoomType = "Standard", BaseRate = 2500m, WeekendRate = 2800m, ExtraGuestFee = 300m, EffectiveFrom = DateTime.Today.AddDays(-30) });
-            _rates.Add(new RateRecord { RoomType = "Deluxe", BaseRate = 4000m, WeekendRate = 4500m, ExtraGuestFee = 500m, EffectiveFrom = DateTime.Today.AddDays(-30) });
-            _rates.Add(new RateRecord { RoomType = "Deluxe", BaseRate = 4800m, WeekendRate = 5300m, ExtraGuestFee = 500m, EffectiveFrom = DateTime.Today.AddDays(30) });
-            _rates.Add(new RateRecord { RoomType = "Family", BaseRate = 5000m, WeekendRate = 5500m, ExtraGuestFee = 400m, EffectiveFrom = DateTime.Today.AddDays(-30) });
-            _rates.Add(new RateRecord { RoomType = "Suite", BaseRate = 6500m, WeekendRate = 7200m, ExtraGuestFee = 800m, EffectiveFrom = DateTime.Today.AddDays(-30) });
+            _rates.Clear(); DataTable table=DbHelper.GetTable("SELECT rt.type_name,rr.base_rate,rr.weekend_rate,rr.extra_guest_fee,rr.effective_from FROM room_rates rr JOIN room_types rt ON rt.room_type_id=rr.room_type_id JOIN rate_plans rp ON rp.rate_plan_id=rr.rate_plan_id WHERE rp.plan_name=N'Standard'");
+            foreach(DataRow row in table.Rows) _rates.Add(new RateRecord { RoomType=row["type_name"].ToString(),BaseRate=Convert.ToDecimal(row["base_rate"]),WeekendRate=Convert.ToDecimal(row["weekend_rate"]),ExtraGuestFee=Convert.ToDecimal(row["extra_guest_fee"]),EffectiveFrom=Convert.ToDateTime(row["effective_from"]) });
         }
 
         private void RefreshGrid()

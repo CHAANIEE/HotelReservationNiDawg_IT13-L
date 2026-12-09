@@ -1,8 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Configuration;
 using System.Data;
 using MySql.Data.MySqlClient;
@@ -11,9 +7,9 @@ namespace hotelReservation.Data
 {
     internal static class DbHelper
     {
-        // Used only if App.config has no "HotelDb" entry (XAMPP defaults)
+        // Used only if App.config has no "HotelDb" entry.
         private const string DefaultConnection =
-            "server=localhost;port=3306;database=hotel_db;uid=root;pwd=;";
+            "Server=localhost;Port=3306;Database=hotel_db;Uid=root;Pwd=;";
 
         private static string ConnectionString
         {
@@ -36,7 +32,8 @@ namespace hotelReservation.Data
             using (var cmd = new MySqlCommand(sql, conn))
             using (var adapter = new MySqlDataAdapter(cmd))
             {
-                cmd.Parameters.AddRange(parameters);
+                if (parameters != null && parameters.Length > 0)
+                    cmd.Parameters.AddRange(parameters);
                 var table = new DataTable();
                 adapter.Fill(table);
                 return table;
@@ -49,9 +46,23 @@ namespace hotelReservation.Data
             using (var conn = GetConnection())
             using (var cmd = new MySqlCommand(sql, conn))
             {
-                cmd.Parameters.AddRange(parameters);
+                if (parameters != null && parameters.Length > 0)
+                    cmd.Parameters.AddRange(parameters);
                 conn.Open();
                 return cmd.ExecuteNonQuery();
+            }
+        }
+
+        public static long InsertAndGetId(string sql, params MySqlParameter[] parameters)
+        {
+            using (var conn = GetConnection())
+            using (var cmd = new MySqlCommand(sql, conn))
+            {
+                if (parameters != null && parameters.Length > 0)
+                    cmd.Parameters.AddRange(parameters);
+                conn.Open();
+                cmd.ExecuteNonQuery();
+                return cmd.LastInsertedId;
             }
         }
 
@@ -61,9 +72,34 @@ namespace hotelReservation.Data
             using (var conn = GetConnection())
             using (var cmd = new MySqlCommand(sql, conn))
             {
-                cmd.Parameters.AddRange(parameters);
+                if (parameters != null && parameters.Length > 0)
+                    cmd.Parameters.AddRange(parameters);
                 conn.Open();
                 return cmd.ExecuteScalar();
+            }
+        }
+
+        public static void ExecuteInTransaction(Action<MySqlConnection, MySqlTransaction> operation)
+        {
+            if (operation == null)
+                throw new ArgumentNullException(nameof(operation));
+
+            using (var conn = GetConnection())
+            {
+                conn.Open();
+                using (var transaction = conn.BeginTransaction())
+                {
+                    try
+                    {
+                        operation(conn, transaction);
+                        transaction.Commit();
+                    }
+                    catch
+                    {
+                        transaction.Rollback();
+                        throw;
+                    }
+                }
             }
         }
     }
