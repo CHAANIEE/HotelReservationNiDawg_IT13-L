@@ -34,6 +34,8 @@ namespace hotelReservation.UserControls
         {
             InitializeComponent();
 
+            dtpCheckIn.ValueChanged += ReservationDatesChanged;
+            dtpCheckOut.ValueChanged += ReservationDatesChanged;
             LoadReservations();
             LoadAvailableRooms();
             RefreshGrid();
@@ -186,10 +188,10 @@ namespace hotelReservation.UserControls
             DateTime checkIn = dtpCheckIn.Value.Date;
             DateTime checkOut = dtpCheckOut.Value.Date;
 
-            if (checkOut <= checkIn)
+            if (!Validator.IsValidStay(checkIn, checkOut))
             {
                 MessageBox.Show(
-                    "The check-out date must be after the check-in date.",
+                    "Check-in must be today or later, and check-out must be after check-in.",
                     "Invalid Dates",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning
@@ -198,39 +200,13 @@ namespace hotelReservation.UserControls
                 return;
             }
 
-            bool roomBooked = _reservations.Any(r =>
-                r != _editing &&
-                r.RoomNo == roomNo &&
-                r.Status != "Cancelled" &&
-                r.Status != "Checked-Out" &&
-                r.CheckIn < checkOut &&
-                checkIn < r.CheckOut);
-
-            if (roomBooked)
-            {
-                MessageBox.Show(
-                    "Room " + roomNo + " is already booked for those dates.",
-                    "Room Not Available",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning
-                );
-                return;
-            }
-
             bool isNew = _editing == null;
             ReservationRecord reservation = isNew
                 ? new ReservationRecord { BookingNo = NextBookingNo(), Status = "Confirmed" }
                 : _editing;
-
-            reservation.GuestName = guestName;
-            reservation.RoomNo = roomNo;
-            reservation.CheckIn = checkIn;
-            reservation.CheckOut = checkOut;
-            reservation.Guests = (int)numGuests.Value;
-
-            object guestId = DbHelper.Scalar("SELECT guest_id FROM guests WHERE full_name=@name ORDER BY guest_id LIMIT 1", new MySqlParameter("@name", reservation.GuestName));
-            object roomId = DbHelper.Scalar("SELECT room_id FROM rooms WHERE room_number=@number", new MySqlParameter("@number", reservation.RoomNo));
-            object planId = DbHelper.Scalar("SELECT rate_plan_id FROM rate_plans WHERE plan_name='Standard' ORDER BY rate_plan_id LIMIT 1");
+            object guestId = DbHelper.Scalar("SELECT guest_id FROM guests WHERE full_name=@name ORDER BY guest_id LIMIT 1", new MySqlParameter("@name", guestName));
+            object roomId = DbHelper.Scalar("SELECT room_id FROM rooms WHERE room_number=@number", new MySqlParameter("@number", roomNo));
+            object planId = DbHelper.Scalar("SELECT rate_plan_id FROM rate_plans WHERE plan_name='Standard Rate' ORDER BY rate_plan_id LIMIT 1");
             if (guestId == null || roomId == null || planId == null || Session.CurrentUser == null)
             {
                 MessageBox.Show("Create the guest, room, rate plan, and user records before saving a reservation.", "Missing Database Data", MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -254,53 +230,81 @@ namespace hotelReservation.UserControls
             }
 
             long reservationId = 0;
-            DbHelper.ExecuteInTransaction((connection, transaction) =>
+            try
             {
-                if (isNew)
+                DbHelper.ExecuteInTransaction((connection, transaction) =>
                 {
-                    using (var command = new MySqlCommand("INSERT INTO reservations (booking_ref,guest_id,rate_plan_id,check_in_date,check_out_date,adults,status,created_by) VALUES (@ref,@guest,@plan,@in,@out,@adults,'Confirmed',@user)", connection, transaction))
+                    using (var availability = new MySqlCommand("SELECT rm.room_id FROM rooms rm JOIN room_status rs ON rs.room_status_id=rm.room_status_id WHERE rm.room_id=@room AND rs.status_name NOT IN ('UNDER MAINTENANCE','OUT OF SERVICE','CLEANING IN PROGRESS') AND NOT EXISTS (SELECT 1 FROM reservations r JOIN reservation_rooms rr ON rr.reservation_id=r.reservation_id WHERE rr.room_id=rm.room_id AND r.status NOT IN ('Cancelled','CheckedOut','NoShow') AND r.check_in_date<@out AND @in<r.check_out_date AND r.booking_ref<>@ref) FOR UPDATE", connection, transaction))
                     {
-                        command.Parameters.AddWithValue("@ref", reservation.BookingNo);
-                        command.Parameters.AddWithValue("@guest", guestId);
-                        command.Parameters.AddWithValue("@plan", planId);
-                        command.Parameters.AddWithValue("@in", reservation.CheckIn);
-                        command.Parameters.AddWithValue("@out", reservation.CheckOut);
-                        command.Parameters.AddWithValue("@adults", reservation.Guests);
-                        command.Parameters.AddWithValue("@user", Session.CurrentUser.UserId);
-                        command.ExecuteNonQuery();
-                        reservationId = command.LastInsertedId;
+                        availability.Parameters.AddWithValue("@room", roomId);
+                        availability.Parameters.AddWithValue("@out", checkOut);
+                        availability.Parameters.AddWithValue("@in", checkIn);
+                        availability.Parameters.AddWithValue("@ref", reservation.BookingNo);
+                        if (availability.ExecuteScalar() == null)
+                            throw new InvalidOperationException("The selected room is unavailable for those dates or is not in a bookable status.");
                     }
-                    using (var command = new MySqlCommand("INSERT INTO reservation_rooms (reservation_id,room_id,weekday_rate,weekend_rate,extra_guest_fee) VALUES (@reservation,@room,@weekday,@weekend,@extra)", connection, transaction))
+
+                    if (isNew)
                     {
-                        command.Parameters.AddWithValue("@reservation", reservationId);
-                        command.Parameters.AddWithValue("@room", roomId);
-                        command.Parameters.AddWithValue("@weekday", weekdayRate);
-                        command.Parameters.AddWithValue("@weekend", weekendRate);
-                        command.Parameters.AddWithValue("@extra", extraGuestFee);
-                        command.ExecuteNonQuery();
+                        using (var command = new MySqlCommand("INSERT INTO reservations (booking_ref,guest_id,rate_plan_id,check_in_date,check_out_date,adults,status,created_by) VALUES (@ref,@guest,@plan,@in,@out,@adults,'Confirmed',@user)", connection, transaction))
+                        {
+                            command.Parameters.AddWithValue("@ref", reservation.BookingNo);
+                            command.Parameters.AddWithValue("@guest", guestId);
+                            command.Parameters.AddWithValue("@plan", planId);
+                            command.Parameters.AddWithValue("@in", checkIn);
+                            command.Parameters.AddWithValue("@out", checkOut);
+                            command.Parameters.AddWithValue("@adults", (int)numGuests.Value);
+                            command.Parameters.AddWithValue("@user", Session.CurrentUser.UserId);
+                            command.ExecuteNonQuery();
+                            reservationId = command.LastInsertedId;
+                        }
+                        using (var command = new MySqlCommand("INSERT INTO reservation_rooms (reservation_id,room_id,weekday_rate,weekend_rate,extra_guest_fee) VALUES (@reservation,@room,@weekday,@weekend,@extra)", connection, transaction))
+                        {
+                            command.Parameters.AddWithValue("@reservation", reservationId);
+                            command.Parameters.AddWithValue("@room", roomId);
+                            command.Parameters.AddWithValue("@weekday", weekdayRate);
+                            command.Parameters.AddWithValue("@weekend", weekendRate);
+                            command.Parameters.AddWithValue("@extra", extraGuestFee);
+                            command.ExecuteNonQuery();
+                        }
                     }
-                }
-                else
-                {
-                    using (var command = new MySqlCommand("UPDATE reservations SET check_in_date=@in,check_out_date=@out,adults=@adults WHERE booking_ref=@ref", connection, transaction))
+
+                    else
                     {
-                        command.Parameters.AddWithValue("@in", reservation.CheckIn);
-                        command.Parameters.AddWithValue("@out", reservation.CheckOut);
-                        command.Parameters.AddWithValue("@adults", reservation.Guests);
-                        command.Parameters.AddWithValue("@ref", reservation.BookingNo);
-                        command.ExecuteNonQuery();
+                        using (var command = new MySqlCommand("UPDATE reservations SET guest_id=@guest,check_in_date=@in,check_out_date=@out,adults=@adults WHERE booking_ref=@ref", connection, transaction))
+                        {
+                            command.Parameters.AddWithValue("@guest", guestId);
+                            command.Parameters.AddWithValue("@in", checkIn);
+                            command.Parameters.AddWithValue("@out", checkOut);
+                            command.Parameters.AddWithValue("@adults", (int)numGuests.Value);
+                            command.Parameters.AddWithValue("@ref", reservation.BookingNo);
+                            if (command.ExecuteNonQuery() != 1)
+                                throw new InvalidOperationException("The selected reservation no longer exists.");
+                        }
+                        using (var command = new MySqlCommand("UPDATE reservation_rooms rr JOIN reservations r ON r.reservation_id=rr.reservation_id SET rr.room_id=@room,rr.weekday_rate=@weekday,rr.weekend_rate=@weekend,rr.extra_guest_fee=@extra WHERE r.booking_ref=@ref", connection, transaction))
+                        {
+                            command.Parameters.AddWithValue("@room", roomId);
+                            command.Parameters.AddWithValue("@weekday", weekdayRate);
+                            command.Parameters.AddWithValue("@weekend", weekendRate);
+                            command.Parameters.AddWithValue("@extra", extraGuestFee);
+                            command.Parameters.AddWithValue("@ref", reservation.BookingNo);
+                            if (command.ExecuteNonQuery() != 1)
+                                throw new InvalidOperationException("The reservation room no longer exists.");
+                        }
                     }
-                    using (var command = new MySqlCommand("UPDATE reservation_rooms rr JOIN reservations r ON r.reservation_id=rr.reservation_id SET rr.room_id=@room,rr.weekday_rate=@weekday,rr.weekend_rate=@weekend,rr.extra_guest_fee=@extra WHERE r.booking_ref=@ref", connection, transaction))
-                    {
-                        command.Parameters.AddWithValue("@room", roomId);
-                        command.Parameters.AddWithValue("@weekday", weekdayRate);
-                        command.Parameters.AddWithValue("@weekend", weekendRate);
-                        command.Parameters.AddWithValue("@extra", extraGuestFee);
-                        command.Parameters.AddWithValue("@ref", reservation.BookingNo);
-                        command.ExecuteNonQuery();
-                    }
-                }
-            });
+                });
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Reservation could not be saved. " + ex.Message, "Database Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            reservation.GuestName = guestName;
+            reservation.RoomNo = roomNo;
+            reservation.CheckIn = checkIn;
+            reservation.CheckOut = checkOut;
+            reservation.Guests = (int)numGuests.Value;
 
             if (isNew)
                 _reservations.Add(reservation);
@@ -316,19 +320,43 @@ namespace hotelReservation.UserControls
             );
         }
 
+        private void ReservationDatesChanged(object sender, EventArgs e)
+        {
+            LoadAvailableRooms();
+        }
+
         private void LoadReservations()
         {
             _reservations.Clear();
-            DataTable table = DbHelper.GetTable("SELECT r.booking_ref,g.full_name,rm.room_number,r.check_in_date,r.check_out_date,r.adults,r.status FROM reservations r JOIN guests g ON g.guest_id=r.guest_id JOIN reservation_rooms rr ON rr.reservation_id=r.reservation_id JOIN rooms rm ON rm.room_id=rr.room_id ORDER BY r.check_in_date");
+            DataTable table = DbHelper.GetTable("SELECT r.reservation_id,r.booking_ref,g.full_name,rm.room_number,r.check_in_date,r.check_out_date,r.adults,r.status FROM reservations r JOIN guests g ON g.guest_id=r.guest_id JOIN reservation_rooms rr ON rr.reservation_id=r.reservation_id JOIN rooms rm ON rm.room_id=rr.room_id ORDER BY r.check_in_date");
             foreach (DataRow row in table.Rows)
                 _reservations.Add(new ReservationRecord { BookingNo=row["booking_ref"].ToString(), GuestName=row["full_name"].ToString(), RoomNo=row["room_number"].ToString(), CheckIn=Convert.ToDateTime(row["check_in_date"]), CheckOut=Convert.ToDateTime(row["check_out_date"]), Guests=Convert.ToInt32(row["adults"]), Status=row["status"].ToString().Replace("CheckedIn", "Checked-In").Replace("CheckedOut", "Checked-Out") });
         }
 
         private void LoadAvailableRooms()
         {
+            string selectedRoom = cmbRoomNo.SelectedItem == null ? null : cmbRoomNo.SelectedItem.ToString();
             cmbRoomNo.Items.Clear();
-            DataTable table = DbHelper.GetTable("SELECT room_number FROM rooms WHERE status NOT IN ('Maintenance','Cleaning') ORDER BY room_number");
-            foreach (DataRow row in table.Rows) cmbRoomNo.Items.Add(row["room_number"].ToString());
+            if (dtpCheckOut.Value.Date <= dtpCheckIn.Value.Date)
+                return;
+
+            DataTable table = DbHelper.GetTable(
+                "SELECT rm.room_number FROM rooms rm JOIN room_status rs ON rs.room_status_id=rm.room_status_id " +
+                "WHERE rs.status_name NOT IN ('UNDER MAINTENANCE','OUT OF SERVICE','CLEANING IN PROGRESS') " +
+                "AND NOT EXISTS (SELECT 1 FROM reservation_rooms rr JOIN reservations r ON r.reservation_id=rr.reservation_id " +
+                "WHERE rr.room_id=rm.room_id AND r.status NOT IN ('Cancelled','CheckedOut','NoShow') " +
+                "AND r.check_in_date<@checkOut AND @checkIn<r.check_out_date AND (@bookingRef='' OR r.booking_ref<>@bookingRef)) " +
+                "ORDER BY rm.room_number",
+                new MySqlParameter("@checkIn", dtpCheckIn.Value.Date),
+                new MySqlParameter("@checkOut", dtpCheckOut.Value.Date),
+                new MySqlParameter("@bookingRef", _editing == null ? string.Empty : _editing.BookingNo));
+            foreach (DataRow row in table.Rows)
+                cmbRoomNo.Items.Add(row["room_number"].ToString());
+
+            if (selectedRoom != null && cmbRoomNo.Items.Contains(selectedRoom))
+                cmbRoomNo.SelectedItem = selectedRoom;
+            else if (cmbRoomNo.Items.Count > 0)
+                cmbRoomNo.SelectedIndex = 0;
         }
 
         private string NextBookingNo()

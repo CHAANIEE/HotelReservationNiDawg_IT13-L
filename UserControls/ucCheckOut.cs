@@ -129,9 +129,9 @@ namespace hotelReservation.UserControls
                     if (command.ExecuteNonQuery() != 1)
                         throw new InvalidOperationException("The reservation is no longer checked in.");
                 }
-                using (var command = new MySqlCommand("UPDATE rooms SET status='Available' WHERE room_number=@room", connection, transaction))
+                using (var command = new MySqlCommand("UPDATE rooms rm JOIN reservation_rooms rr ON rr.room_id=rm.room_id JOIN reservations res ON res.reservation_id=rr.reservation_id JOIN room_status currentStatus ON currentStatus.room_status_id=rm.room_status_id JOIN room_status availableStatus ON availableStatus.status_name='AVAILABLE' SET rm.room_status_id=availableStatus.room_status_id WHERE res.booking_ref=@ref AND currentStatus.status_name='OCCUPIED'", connection, transaction))
                 {
-                    command.Parameters.AddWithValue("@room", _currentStay.RoomNo);
+                    command.Parameters.AddWithValue("@ref", _currentStay.ReservationNo);
                     command.ExecuteNonQuery();
                 }
             });
@@ -147,8 +147,10 @@ namespace hotelReservation.UserControls
 
         private StayRecord FindCheckedInStay(string reservationNo)
         {
-            DataTable table=DbHelper.GetTable("SELECT r.booking_ref,g.full_name,rm.room_number,rt.type_name,r.actual_check_in,CURDATE() AS check_out_date,IFNULL(rr.weekday_rate,0) rate,IFNULL(rr.weekend_rate,0) weekend_rate,IFNULL((SELECT SUM(c.amount) FROM charges c WHERE c.reservation_id=r.reservation_id),0) extras,IFNULL((SELECT SUM(p.amount) FROM payments p WHERE p.reservation_id=r.reservation_id),0) paid FROM reservations r JOIN guests g ON g.guest_id=r.guest_id JOIN reservation_rooms rr ON rr.reservation_id=r.reservation_id JOIN rooms rm ON rm.room_id=rr.room_id JOIN room_types rt ON rt.room_type_id=rm.room_type_id WHERE r.booking_ref=@ref AND r.status='CheckedIn' LIMIT 1", new MySqlParameter("@ref", reservationNo));
-            if(table.Rows.Count==0)return null; DataRow row=table.Rows[0]; return new StayRecord { ReservationNo=row["booking_ref"].ToString(),GuestName=row["full_name"].ToString(),RoomNo=row["room_number"].ToString(),RoomType=row["type_name"].ToString(),CheckInDate=Convert.ToDateTime(row["actual_check_in"]),CheckOutDate=Convert.ToDateTime(row["check_out_date"]),RatePerNight=Convert.ToDecimal(row["rate"]),WeekendRate=Convert.ToDecimal(row["weekend_rate"]),ExtraCharges=Convert.ToDecimal(row["extras"]),Payments=Convert.ToDecimal(row["paid"]) };
+            DataTable table = DbHelper.GetTable("SELECT r.booking_ref,g.full_name,GROUP_CONCAT(DISTINCT rm.room_number ORDER BY rm.room_number SEPARATOR ', ') room_number,GROUP_CONCAT(DISTINCT rt.type_name ORDER BY rt.type_name SEPARATOR ', ') type_name,r.actual_check_in,CURDATE() AS check_out_date,COALESCE(SUM(rr.weekday_rate),0) rate,COALESCE(SUM(rr.weekend_rate),0) weekend_rate,COALESCE((SELECT SUM(c.amount) FROM charges c WHERE c.reservation_id=r.reservation_id),0) extras,COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.reservation_id=r.reservation_id),0) paid FROM reservations r JOIN guests g ON g.guest_id=r.guest_id JOIN reservation_rooms rr ON rr.reservation_id=r.reservation_id JOIN rooms rm ON rm.room_id=rr.room_id JOIN room_types rt ON rt.room_type_id=rm.room_type_id WHERE r.booking_ref=@ref AND r.status='CheckedIn' GROUP BY r.reservation_id,r.booking_ref,g.full_name,r.actual_check_in", new MySqlParameter("@ref", reservationNo));
+            if (table.Rows.Count == 0) return null;
+            DataRow row = table.Rows[0];
+            return new StayRecord { ReservationNo = row["booking_ref"].ToString(), GuestName = row["full_name"].ToString(), RoomNo = row["room_number"].ToString(), RoomType = row["type_name"].ToString(), CheckInDate = Convert.ToDateTime(row["actual_check_in"]), CheckOutDate = Convert.ToDateTime(row["check_out_date"]), RatePerNight = Convert.ToDecimal(row["rate"]), WeekendRate = Convert.ToDecimal(row["weekend_rate"]), ExtraCharges = Convert.ToDecimal(row["extras"]), Payments = Convert.ToDecimal(row["paid"]) };
         }
 
         private void ShowStay(StayRecord stay)

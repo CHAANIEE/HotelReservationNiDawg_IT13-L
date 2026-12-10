@@ -19,10 +19,13 @@ namespace hotelReservation.Forms
 
         private void frmMain_Load(object sender, EventArgs e)
         {
-            if (Session.IsLoggedIn)
+            if (!Session.IsLoggedIn)
             {
-                lblUser.Text = "User: " + Session.CurrentUser.FullName;
+                Close();
+                return;
             }
+
+            lblUser.Text = "User: " + Session.CurrentUser.FullName;
 
             btnUsers.Visible = Session.IsAdmin;   // admin only
 
@@ -77,7 +80,25 @@ namespace hotelReservation.Forms
 
         private void btnDashboard_Click(object sender, EventArgs e)
         {
-            OpenPage(btnDashboard, new ucDashboard());
+            var dashboard = new ucDashboard();
+            dashboard.NavigationRequested += DashboardNavigationRequested;
+            OpenPage(btnDashboard, dashboard);
+        }
+
+        private void DashboardNavigationRequested(string destination)
+        {
+            switch (destination)
+            {
+                case "Reservations":
+                    OpenPage(btnReservations, new ucReservationList());
+                    break;
+                case "Rooms":
+                    OpenPage(btnRooms, new ucRoomList());
+                    break;
+                case "Guests":
+                    OpenPage(btnGuests, new ucGuestList());
+                    break;
+            }
         }
 
         private void btnRooms_Click(object sender, EventArgs e)
@@ -122,6 +143,11 @@ namespace hotelReservation.Forms
 
         private void btnUsers_Click(object sender, EventArgs e)
         {
+            if (!Session.IsAdmin)
+            {
+                MessageBox.Show("Administrator access is required.", "Access Denied", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
             OpenPage(btnUsers, new ucUsers());
         }
 

@@ -28,6 +28,7 @@
             this.dgvRooms = new System.Windows.Forms.DataGridView();
             this.clmRoomno = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.clmRoomtype = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.clmViewType = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.clmFloor = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.clmBedtype = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.clmStatus = new System.Windows.Forms.DataGridViewTextBoxColumn();
@@ -38,6 +39,8 @@
             this.txtRoomNo = new System.Windows.Forms.TextBox();
             this.lblRoomType = new System.Windows.Forms.Label();
             this.cmbRoomType = new System.Windows.Forms.ComboBox();
+            this.lblViewType = new System.Windows.Forms.Label();
+            this.cmbViewType = new System.Windows.Forms.ComboBox();
             this.lblFloor = new System.Windows.Forms.Label();
             this.numFloor = new System.Windows.Forms.NumericUpDown();
             this.lblBedType = new System.Windows.Forms.Label();
@@ -173,6 +176,7 @@
             this.dgvRooms.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
             this.clmRoomno,
             this.clmRoomtype,
+            this.clmViewType,
             this.clmFloor,
             this.clmBedtype,
             this.clmStatus,
@@ -186,6 +190,10 @@
             this.clmRoomtype.FillWeight = 20F;
             this.clmRoomtype.HeaderText = "Room Type";
             this.clmRoomtype.Name = "clmRoomtype";
+
+            this.clmViewType.FillWeight = 18F;
+            this.clmViewType.HeaderText = "View";
+            this.clmViewType.Name = "clmViewType";
 
             this.clmFloor.FillWeight = 12F;
             this.clmFloor.HeaderText = "Floor";
@@ -242,15 +250,9 @@
 
             this.cmbRoomType.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.cmbRoomType.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.cmbRoomType.Items.AddRange(new object[] {
-            "Standard",
-            "Deluxe",
-            "Family",
-            "Suite"});
             this.cmbRoomType.Location = new System.Drawing.Point(115, 73);
             this.cmbRoomType.Name = "cmbRoomType";
             this.cmbRoomType.Size = new System.Drawing.Size(155, 23);
-            this.cmbRoomType.SelectedIndex = 0;
 
             this.lblFloor.AutoSize = true;
             this.lblFloor.Font = new System.Drawing.Font("Segoe UI", 9F);
@@ -277,46 +279,45 @@
 
             this.cmbBedType.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.cmbBedType.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.cmbBedType.Items.AddRange(new object[] {
-            "Single",
-            "Twin",
-            "Double",
-            "Queen",
-            "King"});
             this.cmbBedType.Location = new System.Drawing.Point(115, 145);
             this.cmbBedType.Name = "cmbBedType";
             this.cmbBedType.Size = new System.Drawing.Size(155, 23);
-            this.cmbBedType.SelectedIndex = 0;
+
+            this.lblViewType.AutoSize = true;
+            this.lblViewType.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.lblViewType.ForeColor = System.Drawing.Color.FromArgb(45, 55, 50);
+            this.lblViewType.Location = new System.Drawing.Point(15, 184);
+            this.lblViewType.Name = "lblViewType";
+            this.lblViewType.Text = "View Type:";
+
+            this.cmbViewType.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cmbViewType.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.cmbViewType.Location = new System.Drawing.Point(115, 181);
+            this.cmbViewType.Name = "cmbViewType";
+            this.cmbViewType.Size = new System.Drawing.Size(155, 23);
 
             this.lblStatus.AutoSize = true;
             this.lblStatus.Font = new System.Drawing.Font("Segoe UI", 9F);
             this.lblStatus.ForeColor = System.Drawing.Color.FromArgb(45, 55, 50);
-            this.lblStatus.Location = new System.Drawing.Point(15, 184);
+            this.lblStatus.Location = new System.Drawing.Point(15, 220);
             this.lblStatus.Name = "lblStatus";
             this.lblStatus.Text = "Status:";
 
             this.cmbStatus.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.cmbStatus.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.cmbStatus.Items.AddRange(new object[] {
-            "Available",
-            "Reserved",
-            "Occupied",
-            "Cleaning",
-            "Maintenance"});
-            this.cmbStatus.Location = new System.Drawing.Point(115, 181);
+            this.cmbStatus.Location = new System.Drawing.Point(115, 217);
             this.cmbStatus.Name = "cmbStatus";
             this.cmbStatus.Size = new System.Drawing.Size(155, 23);
-            this.cmbStatus.SelectedIndex = 0;
 
             this.lblRate.AutoSize = true;
             this.lblRate.Font = new System.Drawing.Font("Segoe UI", 9F);
             this.lblRate.ForeColor = System.Drawing.Color.FromArgb(45, 55, 50);
-            this.lblRate.Location = new System.Drawing.Point(15, 220);
+            this.lblRate.Location = new System.Drawing.Point(15, 256);
             this.lblRate.Name = "lblRate";
             this.lblRate.Text = "Rate per Night:";
 
             this.txtRate.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.txtRate.Location = new System.Drawing.Point(115, 217);
+            this.txtRate.Location = new System.Drawing.Point(115, 253);
             this.txtRate.Name = "txtRate";
             this.txtRate.Size = new System.Drawing.Size(155, 23);
 
@@ -325,7 +326,7 @@
             this.btnSaveRoom.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnSaveRoom.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
             this.btnSaveRoom.ForeColor = System.Drawing.Color.White;
-            this.btnSaveRoom.Location = new System.Drawing.Point(15, 270);
+            this.btnSaveRoom.Location = new System.Drawing.Point(15, 292);
             this.btnSaveRoom.Name = "btnSaveRoom";
             this.btnSaveRoom.Size = new System.Drawing.Size(255, 36);
             this.btnSaveRoom.Text = "Save Room";
@@ -336,6 +337,8 @@
             this.grpDetails.Controls.Add(this.txtRoomNo);
             this.grpDetails.Controls.Add(this.lblRoomType);
             this.grpDetails.Controls.Add(this.cmbRoomType);
+            this.grpDetails.Controls.Add(this.lblViewType);
+            this.grpDetails.Controls.Add(this.cmbViewType);
             this.grpDetails.Controls.Add(this.lblFloor);
             this.grpDetails.Controls.Add(this.numFloor);
             this.grpDetails.Controls.Add(this.lblBedType);
@@ -440,6 +443,7 @@
         private System.Windows.Forms.DataGridView dgvRooms;
         private System.Windows.Forms.DataGridViewTextBoxColumn clmRoomno;
         private System.Windows.Forms.DataGridViewTextBoxColumn clmRoomtype;
+        private System.Windows.Forms.DataGridViewTextBoxColumn clmViewType;
         private System.Windows.Forms.DataGridViewTextBoxColumn clmFloor;
         private System.Windows.Forms.DataGridViewTextBoxColumn clmBedtype;
         private System.Windows.Forms.DataGridViewTextBoxColumn clmStatus;
@@ -450,6 +454,8 @@
         private System.Windows.Forms.TextBox txtRoomNo;
         private System.Windows.Forms.Label lblRoomType;
         private System.Windows.Forms.ComboBox cmbRoomType;
+        private System.Windows.Forms.Label lblViewType;
+        private System.Windows.Forms.ComboBox cmbViewType;
         private System.Windows.Forms.Label lblFloor;
         private System.Windows.Forms.NumericUpDown numFloor;
         private System.Windows.Forms.Label lblBedType;

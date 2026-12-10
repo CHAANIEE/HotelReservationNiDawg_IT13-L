@@ -125,11 +125,8 @@
             this.cmbRoleFilter.Font = new System.Drawing.Font("Segoe UI", 9F);
             this.cmbRoleFilter.Items.AddRange(new object[] {
             "All",
-            "Administrator",
-            "Manager",
-            "Front Desk",
-            "Billing",
-            "Housekeeping"});
+            "Admin",
+            "FrontDesk"});
             this.cmbRoleFilter.Location = new System.Drawing.Point(325, 33);
             this.cmbRoleFilter.Name = "cmbRoleFilter";
             this.cmbRoleFilter.Size = new System.Drawing.Size(200, 23);
@@ -242,15 +239,12 @@
             this.cmbRole.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.cmbRole.Font = new System.Drawing.Font("Segoe UI", 9F);
             this.cmbRole.Items.AddRange(new object[] {
-            "Administrator",
-            "Manager",
-            "Front Desk",
-            "Billing",
-            "Housekeeping"});
+            "Admin",
+            "FrontDesk"});
             this.cmbRole.Location = new System.Drawing.Point(115, 109);
             this.cmbRole.Name = "cmbRole";
             this.cmbRole.Size = new System.Drawing.Size(155, 23);
-            this.cmbRole.SelectedIndex = 2;
+            this.cmbRole.SelectedIndex = 1;
 
             this.lblPassword.AutoSize = true;
             this.lblPassword.Font = new System.Drawing.Font("Segoe UI", 9F);

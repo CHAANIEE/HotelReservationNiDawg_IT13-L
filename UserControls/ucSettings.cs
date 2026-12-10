@@ -7,6 +7,8 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using System.Globalization;
+using System.Collections.Generic;
 using MySql.Data.MySqlClient;
 using hotelReservation.Data;
 
@@ -95,7 +97,7 @@ namespace hotelReservation.UserControls
                 return;
             }
 
-            if (!IsValidTin(tin))
+            if (tin.Length > 0 && !IsValidTin(tin))
             {
                 MessageBox.Show(
                     "Please enter a valid TIN (9 to 12 digits), for example 123-456-789-000.",
@@ -107,10 +109,30 @@ namespace hotelReservation.UserControls
                 return;
             }
 
-            _saved = ReadSettings();
-
-            SaveSetting("HotelName", _saved.HotelName);
-            SaveSetting("Address", _saved.Address); SaveSetting("Phone", _saved.Phone); SaveSetting("Email", _saved.Email); SaveSetting("Tin", _saved.Tin); SaveSetting("CheckInTime", _saved.CheckInTime.ToString()); SaveSetting("CheckOutTime", _saved.CheckOutTime.ToString()); SaveSetting("VatRate", _saved.VatRate.ToString()); SaveSetting("DefaultPaymentMethod", _saved.DefaultPaymentMethod); SaveSetting("FreeCancelDays", _saved.FreeCancelDays.ToString()); SaveSetting("ReceiptFooter", _saved.ReceiptFooter);
+            SettingsData settings = ReadSettings();
+            try
+            {
+                DbHelper.ExecuteInTransaction((connection, transaction) =>
+                {
+                    SaveSetting(connection, transaction, "hotel_name", settings.HotelName);
+                    SaveSetting(connection, transaction, "hotel_address", settings.Address);
+                    SaveSetting(connection, transaction, "hotel_phone", settings.Phone);
+                    SaveSetting(connection, transaction, "hotel_email", settings.Email);
+                    SaveSetting(connection, transaction, "hotel_tin", settings.Tin);
+                    SaveSetting(connection, transaction, "check_in_time", settings.CheckInTime.ToString());
+                    SaveSetting(connection, transaction, "check_out_time", settings.CheckOutTime.ToString());
+                    SaveSetting(connection, transaction, "tax_rate", settings.VatRate.ToString(CultureInfo.InvariantCulture));
+                    SaveSetting(connection, transaction, "default_payment_method", settings.DefaultPaymentMethod);
+                    SaveSetting(connection, transaction, "free_cancel_days", settings.FreeCancelDays.ToString(CultureInfo.InvariantCulture));
+                    SaveSetting(connection, transaction, "receipt_footer", settings.ReceiptFooter);
+                });
+                _saved = settings;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Settings could not be saved. " + ex.Message, "Database Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
 
             MessageBox.Show(
                 "Settings saved.",
@@ -137,11 +159,50 @@ namespace hotelReservation.UserControls
 
         private SettingsData LoadSettings()
         {
-            DataTable t=DbHelper.GetTable("SELECT setting_key,setting_value FROM settings"); var d=new Dictionary<string,string>(); foreach(DataRow r in t.Rows)d[r[0].ToString()]=r[1].ToString(); TimeSpan ci;TimeSpan co;decimal vat;int days; TimeSpan.TryParse(Get(d,"CheckInTime","14:00"),out ci);TimeSpan.TryParse(Get(d,"CheckOutTime","12:00"),out co);decimal.TryParse(Get(d,"VatRate","0"),out vat);int.TryParse(Get(d,"FreeCancelDays","0"),out days); return new SettingsData { HotelName=Get(d,"HotelName",""),Address=Get(d,"Address",""),Phone=Get(d,"Phone",""),Email=Get(d,"Email",""),Tin=Get(d,"Tin",""),CheckInTime=ci,CheckOutTime=co,VatRate=vat,DefaultPaymentMethod=Get(d,"DefaultPaymentMethod","Cash"),FreeCancelDays=days,ReceiptFooter=Get(d,"ReceiptFooter","") };
+            DataTable table = DbHelper.GetTable("SELECT setting_key, setting_value FROM settings");
+            var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (DataRow row in table.Rows)
+                values[row["setting_key"].ToString()] = row["setting_value"].ToString();
+
+            TimeSpan checkIn;
+            TimeSpan checkOut;
+            decimal taxRate;
+            int freeCancelDays;
+            TimeSpan.TryParse(Get(values, "check_in_time", "14:00"), out checkIn);
+            TimeSpan.TryParse(Get(values, "check_out_time", "12:00"), out checkOut);
+            decimal.TryParse(Get(values, "tax_rate", "12"), NumberStyles.Number, CultureInfo.InvariantCulture, out taxRate);
+            int.TryParse(Get(values, "free_cancel_days", "0"), out freeCancelDays);
+            return new SettingsData
+            {
+                HotelName = Get(values, "hotel_name", ""),
+                Address = Get(values, "hotel_address", ""),
+                Phone = Get(values, "hotel_phone", ""),
+                Email = Get(values, "hotel_email", ""),
+                Tin = Get(values, "hotel_tin", ""),
+                CheckInTime = checkIn,
+                CheckOutTime = checkOut,
+                VatRate = taxRate,
+                DefaultPaymentMethod = Get(values, "default_payment_method", "Cash"),
+                FreeCancelDays = freeCancelDays,
+                ReceiptFooter = Get(values, "receipt_footer", "")
+            };
         }
 
-        private static string Get(Dictionary<string,string> values,string key,string fallback) { string value; return values.TryGetValue(key,out value)?value:fallback; }
-        private static void SaveSetting(string key,string value) { DbHelper.Execute("INSERT INTO settings(setting_key,setting_value) VALUES(@key,@value) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value)",new MySqlParameter("@key",key),new MySqlParameter("@value",value ?? "")); }
+        private static string Get(Dictionary<string, string> values, string key, string fallback)
+        {
+            string value;
+            return values.TryGetValue(key, out value) ? value : fallback;
+        }
+
+        private static void SaveSetting(MySqlConnection connection, MySqlTransaction transaction, string key, string value)
+        {
+            using (var command = new MySqlCommand("INSERT INTO settings(setting_key,setting_value) VALUES(@key,@value) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value)", connection, transaction))
+            {
+                command.Parameters.AddWithValue("@key", key);
+                command.Parameters.AddWithValue("@value", value ?? string.Empty);
+                command.ExecuteNonQuery();
+            }
+        }
 
         private void ShowSettings(SettingsData settings)
         {

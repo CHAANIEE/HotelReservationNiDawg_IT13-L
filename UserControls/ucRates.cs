@@ -30,9 +30,24 @@ namespace hotelReservation.UserControls
         {
             InitializeComponent();
 
+            LoadLookups();
             LoadRates();
             RefreshGrid();
             ClearDetails();
+        }
+
+        private void LoadLookups()
+        {
+            cmbRoomType.Items.Clear();
+            cmbFilterType.Items.Clear();
+            cmbFilterType.Items.Add("All");
+            foreach (DataRow row in DbHelper.GetTable("SELECT type_name FROM room_types ORDER BY type_name").Rows)
+            {
+                string typeName = row["type_name"].ToString();
+                cmbRoomType.Items.Add(typeName);
+                cmbFilterType.Items.Add(typeName);
+            }
+            cmbFilterType.SelectedIndex = 0;
         }
 
         private void cmbFilterType_SelectedIndexChanged(object sender, EventArgs e)
@@ -226,11 +241,11 @@ namespace hotelReservation.UserControls
 
             if (isNew)
             {
-                DbHelper.Execute("INSERT INTO room_rates(room_type_id,rate_plan_id,base_rate,weekend_rate,extra_guest_fee,effective_from) SELECT rt.room_type_id,rp.rate_plan_id,@base,@weekend,@extra,@date FROM room_types rt CROSS JOIN rate_plans rp WHERE rt.type_name=@type AND rp.plan_name='Standard'", new MySqlParameter("@base", rate.BaseRate), new MySqlParameter("@weekend", rate.WeekendRate), new MySqlParameter("@extra", rate.ExtraGuestFee), new MySqlParameter("@date", rate.EffectiveFrom), new MySqlParameter("@type", rate.RoomType));
+                DbHelper.Execute("INSERT INTO room_rates(room_type_id,rate_plan_id,base_rate,weekend_rate,extra_guest_fee,effective_from) SELECT rt.room_type_id,rp.rate_plan_id,@base,@weekend,@extra,@date FROM room_types rt CROSS JOIN rate_plans rp WHERE rt.type_name=@type AND rp.plan_name='Standard Rate'", new MySqlParameter("@base", rate.BaseRate), new MySqlParameter("@weekend", rate.WeekendRate), new MySqlParameter("@extra", rate.ExtraGuestFee), new MySqlParameter("@date", rate.EffectiveFrom), new MySqlParameter("@type", rate.RoomType));
             }
             else
             {
-                DbHelper.Execute("UPDATE room_rates rr JOIN room_types rt ON rt.room_type_id=rr.room_type_id JOIN rate_plans rp ON rp.rate_plan_id=rr.rate_plan_id SET rr.room_type_id=(SELECT room_type_id FROM room_types WHERE type_name=@type),rr.base_rate=@base,rr.weekend_rate=@weekend,rr.extra_guest_fee=@extra,rr.effective_from=@date WHERE rt.type_name=@oldType AND rp.plan_name='Standard' AND rr.effective_from=@oldDate", new MySqlParameter("@type", rate.RoomType), new MySqlParameter("@base", rate.BaseRate), new MySqlParameter("@weekend", rate.WeekendRate), new MySqlParameter("@extra", rate.ExtraGuestFee), new MySqlParameter("@date", rate.EffectiveFrom), new MySqlParameter("@oldType", originalRoomType), new MySqlParameter("@oldDate", originalEffectiveFrom));
+                DbHelper.Execute("UPDATE room_rates rr JOIN room_types rt ON rt.room_type_id=rr.room_type_id JOIN rate_plans rp ON rp.rate_plan_id=rr.rate_plan_id SET rr.room_type_id=(SELECT room_type_id FROM room_types WHERE type_name=@type),rr.base_rate=@base,rr.weekend_rate=@weekend,rr.extra_guest_fee=@extra,rr.effective_from=@date WHERE rt.type_name=@oldType AND rp.plan_name='Standard Rate' AND rr.effective_from=@oldDate", new MySqlParameter("@type", rate.RoomType), new MySqlParameter("@base", rate.BaseRate), new MySqlParameter("@weekend", rate.WeekendRate), new MySqlParameter("@extra", rate.ExtraGuestFee), new MySqlParameter("@date", rate.EffectiveFrom), new MySqlParameter("@oldType", originalRoomType), new MySqlParameter("@oldDate", originalEffectiveFrom));
             }
 
             ClearDetails();
@@ -246,7 +261,7 @@ namespace hotelReservation.UserControls
 
         private void LoadRates()
         {
-            _rates.Clear(); DataTable table=DbHelper.GetTable("SELECT rt.type_name,rr.base_rate,rr.weekend_rate,rr.extra_guest_fee,rr.effective_from FROM room_rates rr JOIN room_types rt ON rt.room_type_id=rr.room_type_id JOIN rate_plans rp ON rp.rate_plan_id=rr.rate_plan_id WHERE rp.plan_name=N'Standard'");
+            _rates.Clear(); DataTable table=DbHelper.GetTable("SELECT rt.type_name,rr.base_rate,rr.weekend_rate,rr.extra_guest_fee,rr.effective_from FROM room_rates rr JOIN room_types rt ON rt.room_type_id=rr.room_type_id JOIN rate_plans rp ON rp.rate_plan_id=rr.rate_plan_id WHERE rp.plan_name='Standard Rate'");
             foreach(DataRow row in table.Rows) _rates.Add(new RateRecord { RoomType=row["type_name"].ToString(),BaseRate=Convert.ToDecimal(row["base_rate"]),WeekendRate=Convert.ToDecimal(row["weekend_rate"]),ExtraGuestFee=Convert.ToDecimal(row["extra_guest_fee"]),EffectiveFrom=Convert.ToDateTime(row["effective_from"]) });
         }
 

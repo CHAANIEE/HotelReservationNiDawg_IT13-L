@@ -20,22 +20,41 @@ namespace hotelReservation.UserControls
             public string FullName { get; set; }
             public string Phone { get; set; }
             public string Email { get; set; }
+            public string Address { get; set; }
+            public string Nationality { get; set; }
+            public DateTime? DateOfBirth { get; set; }
             public string IdType { get; set; }
             public string IdNumber { get; set; }
+            public string GuestType { get; set; }
+            public int? CorporateId { get; set; }
+            public string CorporateName { get; set; }
             public int TotalStays { get; set; }
         }
 
         private readonly List<GuestRecord> _guests = new List<GuestRecord>();
         private GuestRecord _editing; // null while adding a new guest
-        private int _nextGuestNumber = 1007;
-
         public ucGuestList()
         {
             InitializeComponent();
 
+            LoadLookups();
             LoadGuests();
             RefreshGrid();
             ClearDetails();
+        }
+
+        private void LoadLookups()
+        {
+            cmbGuestType.Items.Clear();
+            cmbGuestType.Items.AddRange(new object[] { "Regular", "VIP", "Corporate", "TravelAgency" });
+            cmbCorporate.DisplayMember = "company_name";
+            cmbCorporate.ValueMember = "corporate_id";
+            DataTable companies = DbHelper.GetTable("SELECT corporate_id, company_name FROM corporate_clients ORDER BY company_name");
+            DataRow none = companies.NewRow();
+            none["corporate_id"] = DBNull.Value;
+            none["company_name"] = "(None)";
+            companies.Rows.InsertAt(none, 0);
+            cmbCorporate.DataSource = companies;
         }
 
         private void txtSearch_TextChanged(object sender, EventArgs e)
@@ -109,8 +128,19 @@ namespace hotelReservation.UserControls
                 return;
 
             int guestId;
-            if (int.TryParse(guest.GuestId.Replace("G-", ""), out guestId))
-                DbHelper.Execute("DELETE FROM guests WHERE guest_id = @id", new MySqlParameter("@id", guestId));
+            if (!int.TryParse(guest.GuestId.Replace("G-", ""), out guestId))
+                return;
+
+            try
+            {
+                if (DbHelper.Execute("DELETE FROM guests WHERE guest_id = @id", new MySqlParameter("@id", guestId)) != 1)
+                    throw new InvalidOperationException("The selected guest record no longer exists.");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Guest could not be deleted. The record may be referenced by a reservation. " + ex.Message, "Database Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
 
             _guests.Remove(guest);
 
@@ -131,6 +161,8 @@ namespace hotelReservation.UserControls
             string fullName = txtFullName.Text.Trim();
             string phone = txtPhone.Text.Trim();
             string email = txtEmail.Text.Trim();
+            string address = txtAddress.Text.Trim();
+            string nationality = txtNationality.Text.Trim();
             string idNumber = txtIdNumber.Text.Trim();
 
             if (fullName.Length == 0)
@@ -145,6 +177,12 @@ namespace hotelReservation.UserControls
                 return;
             }
 
+            if (fullName.Length > 120 || phone.Length > 30 || email.Length > 100 || address.Length > 255 || nationality.Length > 50 || idNumber.Length > 60)
+            {
+                MessageBox.Show("One or more guest fields exceed the maximum length defined by the database.", "Invalid Information", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
             if (!IsValidPhone(phone))
             {
                 MessageBox.Show(
@@ -154,6 +192,12 @@ namespace hotelReservation.UserControls
                     MessageBoxIcon.Warning
                 );
                 txtPhone.Focus();
+                return;
+            }
+
+            if (cmbGuestType.SelectedItem == null)
+            {
+                MessageBox.Show("Please select a guest type.", "Missing Information", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
@@ -181,24 +225,6 @@ namespace hotelReservation.UserControls
                 return;
             }
 
-            string phoneDigits = DigitsOnly(phone);
-
-            bool phoneTaken = _guests.Any(g =>
-                g != _editing &&
-                DigitsOnly(g.Phone) == phoneDigits);
-
-            if (phoneTaken)
-            {
-                MessageBox.Show(
-                    "Another guest already uses this phone number.",
-                    "Duplicate Phone",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning
-                );
-                txtPhone.Focus();
-                return;
-            }
-
             bool isNew = _editing == null;
             GuestRecord guest = isNew
                 ? new GuestRecord { TotalStays = 0 }
@@ -207,27 +233,49 @@ namespace hotelReservation.UserControls
             guest.FullName = fullName;
             guest.Phone = phone;
             guest.Email = email;
+            guest.Address = address;
+            guest.Nationality = nationality;
+            guest.DateOfBirth = dtpDateOfBirth.Checked ? (DateTime?)dtpDateOfBirth.Value.Date : null;
             guest.IdType = cmbIdType.SelectedItem.ToString();
             guest.IdNumber = idNumber;
-
-            if (isNew)
-                _guests.Add(guest);
+            guest.GuestType = cmbGuestType.SelectedItem.ToString();
+            guest.CorporateId = cmbCorporate.SelectedValue == null || cmbCorporate.SelectedValue == DBNull.Value
+                ? (int?)null
+                : Convert.ToInt32(cmbCorporate.SelectedValue);
 
             var parameters = new[]
             {
                 new MySqlParameter("@name", guest.FullName), new MySqlParameter("@phone", guest.Phone),
-                new MySqlParameter("@email", (object)guest.Email ?? DBNull.Value), new MySqlParameter("@idType", guest.IdType),
-                new MySqlParameter("@idNumber", guest.IdNumber)
+                new MySqlParameter("@email", string.IsNullOrEmpty(guest.Email) ? (object)DBNull.Value : guest.Email),
+                new MySqlParameter("@address", string.IsNullOrEmpty(guest.Address) ? (object)DBNull.Value : guest.Address),
+                new MySqlParameter("@nationality", string.IsNullOrEmpty(guest.Nationality) ? (object)DBNull.Value : guest.Nationality),
+                new MySqlParameter("@dateOfBirth", guest.DateOfBirth.HasValue ? (object)guest.DateOfBirth.Value : DBNull.Value),
+                new MySqlParameter("@idType", guest.IdType), new MySqlParameter("@idNumber", guest.IdNumber),
+                new MySqlParameter("@guestType", guest.GuestType),
+                new MySqlParameter("@corporateId", guest.CorporateId.HasValue ? (object)guest.CorporateId.Value : DBNull.Value)
             };
-            int guestId;
-            if (isNew)
+            try
             {
-                long id = DbHelper.InsertAndGetId("INSERT INTO guests (full_name, phone, email, id_type, id_number) VALUES (@name,@phone,@email,@idType,@idNumber)", parameters);
-                guest.GuestId = "G-" + id.ToString("0000");
+                if (isNew)
+                {
+                    long id = DbHelper.InsertAndGetId("INSERT INTO guests (full_name, phone, email, address, nationality, date_of_birth, id_type, id_number, guest_type, corporate_id) VALUES (@name,@phone,@email,@address,@nationality,@dateOfBirth,@idType,@idNumber,@guestType,@corporateId)", parameters);
+                    guest.GuestId = "G-" + id.ToString("0000");
+                    _guests.Add(guest);
+                }
+                else
+                {
+                    int guestId;
+                    if (!int.TryParse(guest.GuestId.Replace("G-", ""), out guestId) ||
+                        DbHelper.Execute("UPDATE guests SET full_name=@name, phone=@phone, email=@email, address=@address, nationality=@nationality, date_of_birth=@dateOfBirth, id_type=@idType, id_number=@idNumber, guest_type=@guestType, corporate_id=@corporateId WHERE guest_id=@id", parameters.Concat(new[] { new MySqlParameter("@id", guestId) }).ToArray()) != 1)
+                        throw new InvalidOperationException("The selected guest record no longer exists.");
+                }
             }
-            else if (int.TryParse(guest.GuestId.Replace("G-", ""), out guestId))
+            catch (Exception ex)
             {
-                DbHelper.Execute("UPDATE guests SET full_name=@name, phone=@phone, email=@email, id_type=@idType, id_number=@idNumber WHERE guest_id=@id", parameters.Concat(new[] { new MySqlParameter("@id", guestId) }).ToArray());
+                LoadGuests();
+                RefreshGrid();
+                MessageBox.Show("Guest could not be saved. " + ex.Message, "Database Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
             }
 
             ClearDetails();
@@ -244,9 +292,9 @@ namespace hotelReservation.UserControls
         private void LoadGuests()
         {
             _guests.Clear();
-            DataTable table = DbHelper.GetTable("SELECT g.guest_id, g.full_name, g.phone, g.email, g.id_type, g.id_number, COUNT(r.reservation_id) total_stays FROM guests g LEFT JOIN reservations r ON r.guest_id=g.guest_id GROUP BY g.guest_id,g.full_name,g.phone,g.email,g.id_type,g.id_number");
+            DataTable table = DbHelper.GetTable("SELECT g.guest_id,g.full_name,g.phone,g.email,g.address,g.nationality,g.date_of_birth,g.id_type,g.id_number,g.guest_type,g.corporate_id,c.company_name,(SELECT COUNT(*) FROM reservations r WHERE r.guest_id=g.guest_id) total_stays FROM guests g LEFT JOIN corporate_clients c ON c.corporate_id=g.corporate_id ORDER BY g.full_name");
             foreach (DataRow row in table.Rows)
-                _guests.Add(new GuestRecord { GuestId = "G-" + Convert.ToInt64(row["guest_id"]).ToString("0000"), FullName = row["full_name"].ToString(), Phone = row["phone"].ToString(), Email = row["email"].ToString(), IdType = row["id_type"].ToString(), IdNumber = row["id_number"].ToString(), TotalStays = Convert.ToInt32(row["total_stays"]) });
+                _guests.Add(new GuestRecord { GuestId = "G-" + Convert.ToInt64(row["guest_id"]).ToString("0000"), FullName = row["full_name"].ToString(), Phone = row["phone"].ToString(), Email = row["email"].ToString(), Address = row["address"].ToString(), Nationality = row["nationality"].ToString(), DateOfBirth = row["date_of_birth"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(row["date_of_birth"]), IdType = row["id_type"].ToString(), IdNumber = row["id_number"].ToString(), GuestType = row["guest_type"].ToString(), CorporateId = row["corporate_id"] == DBNull.Value ? (int?)null : Convert.ToInt32(row["corporate_id"]), CorporateName = row["company_name"].ToString(), TotalStays = Convert.ToInt32(row["total_stays"]) });
         }
 
         private void RefreshGrid()
@@ -268,6 +316,7 @@ namespace hotelReservation.UserControls
                     guest.Phone,
                     string.IsNullOrEmpty(guest.Email) ? "-" : guest.Email,
                     guest.IdType,
+                    guest.GuestType,
                     guest.TotalStays
                 );
 
@@ -344,8 +393,14 @@ namespace hotelReservation.UserControls
             txtFullName.Text = guest.FullName;
             txtPhone.Text = guest.Phone;
             txtEmail.Text = guest.Email;
+            txtAddress.Text = guest.Address;
+            txtNationality.Text = guest.Nationality;
+            dtpDateOfBirth.Checked = guest.DateOfBirth.HasValue;
+            if (guest.DateOfBirth.HasValue) dtpDateOfBirth.Value = guest.DateOfBirth.Value;
             cmbIdType.SelectedItem = guest.IdType;
             txtIdNumber.Text = guest.IdNumber;
+            cmbGuestType.SelectedItem = guest.GuestType;
+            cmbCorporate.SelectedValue = guest.CorporateId.HasValue ? (object)guest.CorporateId.Value : DBNull.Value;
             txtTotalStays.Text = guest.TotalStays.ToString();
         }
 
@@ -357,8 +412,14 @@ namespace hotelReservation.UserControls
             txtFullName.Clear();
             txtPhone.Clear();
             txtEmail.Clear();
+            txtAddress.Clear();
+            txtNationality.Clear();
+            dtpDateOfBirth.Value = DateTime.Today;
+            dtpDateOfBirth.Checked = false;
             cmbIdType.SelectedIndex = 0;
             txtIdNumber.Clear();
+            cmbGuestType.SelectedItem = "Regular";
+            cmbCorporate.SelectedIndex = 0;
             txtTotalStays.Text = "0";
         }
     }

@@ -30,6 +30,7 @@
             this.clmPhone = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.clmEmail = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.clmIdType = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.clmGuestType = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.clmTotalStays = new System.Windows.Forms.DataGridViewTextBoxColumn();
 
             this.grpDetails = new System.Windows.Forms.GroupBox();
@@ -41,10 +42,20 @@
             this.txtPhone = new System.Windows.Forms.TextBox();
             this.lblEmail = new System.Windows.Forms.Label();
             this.txtEmail = new System.Windows.Forms.TextBox();
+            this.lblAddress = new System.Windows.Forms.Label();
+            this.txtAddress = new System.Windows.Forms.TextBox();
+            this.lblNationality = new System.Windows.Forms.Label();
+            this.txtNationality = new System.Windows.Forms.TextBox();
+            this.lblDateOfBirth = new System.Windows.Forms.Label();
+            this.dtpDateOfBirth = new System.Windows.Forms.DateTimePicker();
             this.lblIdType = new System.Windows.Forms.Label();
             this.cmbIdType = new System.Windows.Forms.ComboBox();
             this.lblIdNumber = new System.Windows.Forms.Label();
             this.txtIdNumber = new System.Windows.Forms.TextBox();
+            this.lblGuestType = new System.Windows.Forms.Label();
+            this.cmbGuestType = new System.Windows.Forms.ComboBox();
+            this.lblCorporate = new System.Windows.Forms.Label();
+            this.cmbCorporate = new System.Windows.Forms.ComboBox();
             this.lblTotalStays = new System.Windows.Forms.Label();
             this.txtTotalStays = new System.Windows.Forms.TextBox();
             this.btnSaveGuest = new System.Windows.Forms.Button();
@@ -168,6 +179,7 @@
             this.clmPhone,
             this.clmEmail,
             this.clmIdType,
+            this.clmGuestType,
             this.clmTotalStays});
             ((System.ComponentModel.ISupportInitialize)(this.dgvGuests)).EndInit();
 
@@ -191,6 +203,10 @@
             this.clmIdType.HeaderText = "ID Type";
             this.clmIdType.Name = "clmIdType";
 
+            this.clmGuestType.FillWeight = 18F;
+            this.clmGuestType.HeaderText = "Guest Type";
+            this.clmGuestType.Name = "clmGuestType";
+
             this.clmTotalStays.DefaultCellStyle.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleRight;
             this.clmTotalStays.FillWeight = 10F;
             this.clmTotalStays.HeaderText = "Total Stays";
@@ -209,7 +225,7 @@
             this.grpDetails.ForeColor = System.Drawing.Color.FromArgb(30, 57, 50);
             this.grpDetails.Location = new System.Drawing.Point(595, 130);
             this.grpDetails.Name = "grpDetails";
-            this.grpDetails.Size = new System.Drawing.Size(285, 350);
+            this.grpDetails.Size = new System.Drawing.Size(285, 430);
             this.grpDetails.Text = "Guest Details";
 
             this.lblGuestId.AutoSize = true;
@@ -228,43 +244,83 @@
             this.lblFullName.AutoSize = true;
             this.lblFullName.Font = new System.Drawing.Font("Segoe UI", 9F);
             this.lblFullName.ForeColor = System.Drawing.Color.FromArgb(45, 55, 50);
-            this.lblFullName.Location = new System.Drawing.Point(15, 76);
+            this.lblFullName.Location = new System.Drawing.Point(15, 62);
             this.lblFullName.Name = "lblFullName";
             this.lblFullName.Text = "Full Name:";
 
             this.txtFullName.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.txtFullName.Location = new System.Drawing.Point(115, 73);
+            this.txtFullName.Location = new System.Drawing.Point(115, 59);
             this.txtFullName.Name = "txtFullName";
             this.txtFullName.Size = new System.Drawing.Size(155, 23);
 
             this.lblPhone.AutoSize = true;
             this.lblPhone.Font = new System.Drawing.Font("Segoe UI", 9F);
             this.lblPhone.ForeColor = System.Drawing.Color.FromArgb(45, 55, 50);
-            this.lblPhone.Location = new System.Drawing.Point(15, 112);
+            this.lblPhone.Location = new System.Drawing.Point(15, 88);
             this.lblPhone.Name = "lblPhone";
             this.lblPhone.Text = "Phone:";
 
             this.txtPhone.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.txtPhone.Location = new System.Drawing.Point(115, 109);
+            this.txtPhone.Location = new System.Drawing.Point(115, 85);
             this.txtPhone.Name = "txtPhone";
             this.txtPhone.Size = new System.Drawing.Size(155, 23);
 
             this.lblEmail.AutoSize = true;
             this.lblEmail.Font = new System.Drawing.Font("Segoe UI", 9F);
             this.lblEmail.ForeColor = System.Drawing.Color.FromArgb(45, 55, 50);
-            this.lblEmail.Location = new System.Drawing.Point(15, 148);
+            this.lblEmail.Location = new System.Drawing.Point(15, 114);
             this.lblEmail.Name = "lblEmail";
             this.lblEmail.Text = "Email:";
 
             this.txtEmail.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.txtEmail.Location = new System.Drawing.Point(115, 145);
+            this.txtEmail.Location = new System.Drawing.Point(115, 111);
             this.txtEmail.Name = "txtEmail";
             this.txtEmail.Size = new System.Drawing.Size(155, 23);
+
+            this.lblAddress.AutoSize = true;
+            this.lblAddress.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.lblAddress.ForeColor = System.Drawing.Color.FromArgb(45, 55, 50);
+            this.lblAddress.Location = new System.Drawing.Point(15, 140);
+            this.lblAddress.Name = "lblAddress";
+            this.lblAddress.Text = "Address:";
+
+            this.txtAddress.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.txtAddress.Location = new System.Drawing.Point(115, 137);
+            this.txtAddress.Multiline = true;
+            this.txtAddress.Name = "txtAddress";
+            this.txtAddress.Size = new System.Drawing.Size(155, 42);
+
+            this.lblNationality.AutoSize = true;
+            this.lblNationality.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.lblNationality.ForeColor = System.Drawing.Color.FromArgb(45, 55, 50);
+            this.lblNationality.Location = new System.Drawing.Point(15, 188);
+            this.lblNationality.Name = "lblNationality";
+            this.lblNationality.Text = "Nationality:";
+
+            this.txtNationality.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.txtNationality.Location = new System.Drawing.Point(115, 185);
+            this.txtNationality.Name = "txtNationality";
+            this.txtNationality.Size = new System.Drawing.Size(155, 23);
+
+            this.lblDateOfBirth.AutoSize = true;
+            this.lblDateOfBirth.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.lblDateOfBirth.ForeColor = System.Drawing.Color.FromArgb(45, 55, 50);
+            this.lblDateOfBirth.Location = new System.Drawing.Point(15, 214);
+            this.lblDateOfBirth.Name = "lblDateOfBirth";
+            this.lblDateOfBirth.Text = "Date of Birth:";
+
+            this.dtpDateOfBirth.Checked = false;
+            this.dtpDateOfBirth.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.dtpDateOfBirth.Format = System.Windows.Forms.DateTimePickerFormat.Short;
+            this.dtpDateOfBirth.Location = new System.Drawing.Point(115, 211);
+            this.dtpDateOfBirth.Name = "dtpDateOfBirth";
+            this.dtpDateOfBirth.ShowCheckBox = true;
+            this.dtpDateOfBirth.Size = new System.Drawing.Size(155, 23);
 
             this.lblIdType.AutoSize = true;
             this.lblIdType.Font = new System.Drawing.Font("Segoe UI", 9F);
             this.lblIdType.ForeColor = System.Drawing.Color.FromArgb(45, 55, 50);
-            this.lblIdType.Location = new System.Drawing.Point(15, 184);
+            this.lblIdType.Location = new System.Drawing.Point(15, 240);
             this.lblIdType.Name = "lblIdType";
             this.lblIdType.Text = "ID Type:";
 
@@ -276,32 +332,57 @@
             "UMID",
             "PhilSys ID",
             "Other"});
-            this.cmbIdType.Location = new System.Drawing.Point(115, 181);
+            this.cmbIdType.Location = new System.Drawing.Point(115, 237);
             this.cmbIdType.Name = "cmbIdType";
             this.cmbIdType.Size = new System.Drawing.Size(155, 23);
-            this.cmbIdType.SelectedIndex = 0;
 
             this.lblIdNumber.AutoSize = true;
             this.lblIdNumber.Font = new System.Drawing.Font("Segoe UI", 9F);
             this.lblIdNumber.ForeColor = System.Drawing.Color.FromArgb(45, 55, 50);
-            this.lblIdNumber.Location = new System.Drawing.Point(15, 220);
+            this.lblIdNumber.Location = new System.Drawing.Point(15, 266);
             this.lblIdNumber.Name = "lblIdNumber";
             this.lblIdNumber.Text = "ID Number:";
 
             this.txtIdNumber.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.txtIdNumber.Location = new System.Drawing.Point(115, 217);
+            this.txtIdNumber.Location = new System.Drawing.Point(115, 263);
             this.txtIdNumber.Name = "txtIdNumber";
             this.txtIdNumber.Size = new System.Drawing.Size(155, 23);
 
             this.lblTotalStays.AutoSize = true;
             this.lblTotalStays.Font = new System.Drawing.Font("Segoe UI", 9F);
             this.lblTotalStays.ForeColor = System.Drawing.Color.FromArgb(45, 55, 50);
-            this.lblTotalStays.Location = new System.Drawing.Point(15, 256);
+            this.lblGuestType.AutoSize = true;
+            this.lblGuestType.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.lblGuestType.ForeColor = System.Drawing.Color.FromArgb(45, 55, 50);
+            this.lblGuestType.Location = new System.Drawing.Point(15, 292);
+            this.lblGuestType.Name = "lblGuestType";
+            this.lblGuestType.Text = "Guest Type:";
+
+            this.cmbGuestType.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cmbGuestType.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.cmbGuestType.Location = new System.Drawing.Point(115, 289);
+            this.cmbGuestType.Name = "cmbGuestType";
+            this.cmbGuestType.Size = new System.Drawing.Size(155, 23);
+
+            this.lblCorporate.AutoSize = true;
+            this.lblCorporate.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.lblCorporate.ForeColor = System.Drawing.Color.FromArgb(45, 55, 50);
+            this.lblCorporate.Location = new System.Drawing.Point(15, 318);
+            this.lblCorporate.Name = "lblCorporate";
+            this.lblCorporate.Text = "Corporate:";
+
+            this.cmbCorporate.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cmbCorporate.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.cmbCorporate.Location = new System.Drawing.Point(115, 315);
+            this.cmbCorporate.Name = "cmbCorporate";
+            this.cmbCorporate.Size = new System.Drawing.Size(155, 23);
+
+            this.lblTotalStays.Location = new System.Drawing.Point(15, 344);
             this.lblTotalStays.Name = "lblTotalStays";
             this.lblTotalStays.Text = "Total Stays:";
 
             this.txtTotalStays.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.txtTotalStays.Location = new System.Drawing.Point(115, 253);
+            this.txtTotalStays.Location = new System.Drawing.Point(115, 341);
             this.txtTotalStays.Name = "txtTotalStays";
             this.txtTotalStays.ReadOnly = true;
             this.txtTotalStays.Size = new System.Drawing.Size(155, 23);
@@ -311,7 +392,7 @@
             this.btnSaveGuest.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnSaveGuest.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
             this.btnSaveGuest.ForeColor = System.Drawing.Color.White;
-            this.btnSaveGuest.Location = new System.Drawing.Point(15, 292);
+            this.btnSaveGuest.Location = new System.Drawing.Point(15, 380);
             this.btnSaveGuest.Name = "btnSaveGuest";
             this.btnSaveGuest.Size = new System.Drawing.Size(255, 36);
             this.btnSaveGuest.Text = "Save Guest";
@@ -326,10 +407,20 @@
             this.grpDetails.Controls.Add(this.txtPhone);
             this.grpDetails.Controls.Add(this.lblEmail);
             this.grpDetails.Controls.Add(this.txtEmail);
+            this.grpDetails.Controls.Add(this.lblAddress);
+            this.grpDetails.Controls.Add(this.txtAddress);
+            this.grpDetails.Controls.Add(this.lblNationality);
+            this.grpDetails.Controls.Add(this.txtNationality);
+            this.grpDetails.Controls.Add(this.lblDateOfBirth);
+            this.grpDetails.Controls.Add(this.dtpDateOfBirth);
             this.grpDetails.Controls.Add(this.lblIdType);
             this.grpDetails.Controls.Add(this.cmbIdType);
             this.grpDetails.Controls.Add(this.lblIdNumber);
             this.grpDetails.Controls.Add(this.txtIdNumber);
+            this.grpDetails.Controls.Add(this.lblGuestType);
+            this.grpDetails.Controls.Add(this.cmbGuestType);
+            this.grpDetails.Controls.Add(this.lblCorporate);
+            this.grpDetails.Controls.Add(this.cmbCorporate);
             this.grpDetails.Controls.Add(this.lblTotalStays);
             this.grpDetails.Controls.Add(this.txtTotalStays);
             this.grpDetails.Controls.Add(this.btnSaveGuest);
@@ -430,6 +521,7 @@
         private System.Windows.Forms.DataGridViewTextBoxColumn clmPhone;
         private System.Windows.Forms.DataGridViewTextBoxColumn clmEmail;
         private System.Windows.Forms.DataGridViewTextBoxColumn clmIdType;
+        private System.Windows.Forms.DataGridViewTextBoxColumn clmGuestType;
         private System.Windows.Forms.DataGridViewTextBoxColumn clmTotalStays;
 
         private System.Windows.Forms.GroupBox grpDetails;
@@ -441,10 +533,20 @@
         private System.Windows.Forms.TextBox txtPhone;
         private System.Windows.Forms.Label lblEmail;
         private System.Windows.Forms.TextBox txtEmail;
+        private System.Windows.Forms.Label lblAddress;
+        private System.Windows.Forms.TextBox txtAddress;
+        private System.Windows.Forms.Label lblNationality;
+        private System.Windows.Forms.TextBox txtNationality;
+        private System.Windows.Forms.Label lblDateOfBirth;
+        private System.Windows.Forms.DateTimePicker dtpDateOfBirth;
         private System.Windows.Forms.Label lblIdType;
         private System.Windows.Forms.ComboBox cmbIdType;
         private System.Windows.Forms.Label lblIdNumber;
         private System.Windows.Forms.TextBox txtIdNumber;
+        private System.Windows.Forms.Label lblGuestType;
+        private System.Windows.Forms.ComboBox cmbGuestType;
+        private System.Windows.Forms.Label lblCorporate;
+        private System.Windows.Forms.ComboBox cmbCorporate;
         private System.Windows.Forms.Label lblTotalStays;
         private System.Windows.Forms.TextBox txtTotalStays;
         private System.Windows.Forms.Button btnSaveGuest;

@@ -18,6 +18,9 @@ namespace hotelReservation.Helpers
 
         public static void Login(User user)
         {
+            if (user == null || !user.IsActive)
+                throw new ArgumentException("Only an active database user can start a session.", nameof(user));
+
             CurrentUser = user;
         }
 

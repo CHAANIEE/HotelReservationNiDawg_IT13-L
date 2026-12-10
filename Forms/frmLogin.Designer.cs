@@ -40,6 +40,7 @@
             this.chbRemember = new System.Windows.Forms.CheckBox();
             this.linkForgot = new System.Windows.Forms.LinkLabel();
             this.btnSignin = new System.Windows.Forms.Button();
+            this.linkFirstTimeSetup = new System.Windows.Forms.LinkLabel();
             this.pnlBrand.SuspendLayout();
             this.SuspendLayout();
             // 
@@ -168,6 +169,18 @@
             this.btnSignin.UseVisualStyleBackColor = false;
             this.btnSignin.Click += new System.EventHandler(this.btnSignin_Click);
             // 
+            // linkFirstTimeSetup
+            // 
+            this.linkFirstTimeSetup.AutoSize = true;
+            this.linkFirstTimeSetup.LinkColor = System.Drawing.Color.FromArgb(0, 112, 74);
+            this.linkFirstTimeSetup.Location = new System.Drawing.Point(456, 393);
+            this.linkFirstTimeSetup.Name = "linkFirstTimeSetup";
+            this.linkFirstTimeSetup.Size = new System.Drawing.Size(168, 15);
+            this.linkFirstTimeSetup.TabIndex = 5;
+            this.linkFirstTimeSetup.TabStop = true;
+            this.linkFirstTimeSetup.Text = "First-time administrator setup";
+            this.linkFirstTimeSetup.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.linkFirstTimeSetup_LinkClicked);
+            // 
             // frmLogin
             // 
             this.AcceptButton = this.btnSignin;
@@ -184,6 +197,7 @@
             this.Controls.Add(this.chbRemember);
             this.Controls.Add(this.linkForgot);
             this.Controls.Add(this.btnSignin);
+            this.Controls.Add(this.linkFirstTimeSetup);
             this.Controls.Add(this.pnlBrand);
             this.Font = new System.Drawing.Font("Segoe UI", 9F);
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedSingle;
@@ -211,5 +225,6 @@
         private System.Windows.Forms.CheckBox chbRemember;
         private System.Windows.Forms.LinkLabel linkForgot;
         private System.Windows.Forms.Button btnSignin;
+        private System.Windows.Forms.LinkLabel linkFirstTimeSetup;
     }
 }

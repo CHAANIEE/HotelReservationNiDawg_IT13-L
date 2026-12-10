@@ -31,7 +31,6 @@ namespace hotelReservation.UserControls
             public List<FolioLine> Lines { get; set; }
         }
 
-        private readonly List<Folio> _folios = new List<Folio>();
         private Folio _folio;
 
         public ucBilling()
@@ -111,6 +110,12 @@ namespace hotelReservation.UserControls
                 return;
             }
 
+            if (cmbPaymentMethod.SelectedItem == null || Session.CurrentUser == null)
+            {
+                MessageBox.Show("Select a payment method and sign in again before recording a payment.", "Missing Information", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
             string method = cmbPaymentMethod.SelectedItem.ToString();
             string reference = txtReference.Text.Trim();
 
@@ -131,7 +136,16 @@ namespace hotelReservation.UserControls
                 description += " (Ref: " + reference + ")";
 
             string paymentType = amount >= balance ? "Full" : "Partial";
-            DbHelper.Execute("INSERT INTO payments (reservation_id,amount,method,payment_type,amount_tendered,change_given,reference_no,received_by) SELECT reservation_id,@amount,@method,@type,@tender,@change,@reference,@user FROM reservations WHERE booking_ref=@ref", new MySqlParameter("@amount", amount), new MySqlParameter("@method", method), new MySqlParameter("@type", paymentType), new MySqlParameter("@tender", amount), new MySqlParameter("@change", 0m), new MySqlParameter("@reference", string.IsNullOrEmpty(reference) ? (object)DBNull.Value : reference), new MySqlParameter("@user", Session.CurrentUser.UserId), new MySqlParameter("@ref", _folio.ReservationNo));
+            try
+            {
+                if (DbHelper.Execute("INSERT INTO payments (reservation_id,amount,method,payment_type,amount_tendered,change_given,reference_no,received_by) SELECT reservation_id,@amount,@method,@type,@tender,@change,@reference,@user FROM reservations WHERE booking_ref=@ref", new MySqlParameter("@amount", amount), new MySqlParameter("@method", method), new MySqlParameter("@type", paymentType), new MySqlParameter("@tender", amount), new MySqlParameter("@change", 0m), new MySqlParameter("@reference", string.IsNullOrEmpty(reference) ? (object)DBNull.Value : reference), new MySqlParameter("@user", Session.CurrentUser.UserId), new MySqlParameter("@ref", _folio.ReservationNo)) != 1)
+                    throw new InvalidOperationException("The reservation no longer exists.");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Payment could not be recorded. " + ex.Message, "Database Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
             _folio.Lines.Add(new FolioLine
             {
                 Date = DateTime.Now,
@@ -201,11 +215,6 @@ namespace hotelReservation.UserControls
             dgvFolio.Columns["Description"].FillWeight = 40;
             dgvFolio.Columns["Amount"].FillWeight = 26;
             dgvFolio.Columns["Amount"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
-        }
-
-        private void LoadSampleFolios()
-        {
-            _folios.Clear();
         }
 
         private Folio FindFolio(string reservationNo)

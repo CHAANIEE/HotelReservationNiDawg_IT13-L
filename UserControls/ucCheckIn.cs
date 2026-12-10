@@ -52,20 +52,29 @@ namespace hotelReservation.UserControls
                 return;
             }
 
-            DbHelper.ExecuteInTransaction((connection, transaction) =>
+            try
             {
-                using (var command = new MySqlCommand("UPDATE reservations SET status='CheckedIn', actual_check_in=NOW() WHERE booking_ref=@ref AND status='Confirmed'", connection, transaction))
+                DbHelper.ExecuteInTransaction((connection, transaction) =>
                 {
-                    command.Parameters.AddWithValue("@ref", txtReservationNo.Text.Trim());
-                    if (command.ExecuteNonQuery() != 1)
-                        throw new InvalidOperationException("The reservation is no longer confirmed.");
-                }
-                using (var command = new MySqlCommand("UPDATE rooms SET status='Occupied' WHERE room_number=@room", connection, transaction))
-                {
-                    command.Parameters.AddWithValue("@room", txtRoomNo.Text.Trim());
-                    command.ExecuteNonQuery();
-                }
-            });
+                    using (var command = new MySqlCommand("UPDATE reservations SET status='CheckedIn', actual_check_in=NOW() WHERE booking_ref=@ref AND status='Confirmed'", connection, transaction))
+                    {
+                        command.Parameters.AddWithValue("@ref", txtReservationNo.Text.Trim());
+                        if (command.ExecuteNonQuery() != 1)
+                            throw new InvalidOperationException("The reservation is no longer confirmed.");
+                    }
+                    using (var command = new MySqlCommand("UPDATE rooms rm JOIN reservation_rooms rr ON rr.room_id=rm.room_id JOIN reservations res ON res.reservation_id=rr.reservation_id JOIN room_status rs ON rs.status_name='OCCUPIED' SET rm.room_status_id=rs.room_status_id WHERE res.booking_ref=@ref", connection, transaction))
+                    {
+                        command.Parameters.AddWithValue("@ref", txtReservationNo.Text.Trim());
+                        if (command.ExecuteNonQuery() < 1)
+                            throw new InvalidOperationException("No rooms are linked to this reservation.");
+                    }
+                });
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Check-in could not be completed. " + ex.Message, "Database Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
             MessageBox.Show("Check-in completed.", "Check-In", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 

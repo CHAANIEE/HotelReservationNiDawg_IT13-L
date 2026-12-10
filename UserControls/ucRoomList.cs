@@ -18,6 +18,7 @@ namespace hotelReservation.UserControls
         {
             public string RoomNo { get; set; }
             public string RoomType { get; set; }
+            public string ViewType { get; set; }
             public int Floor { get; set; }
             public string BedType { get; set; }
             public string Status { get; set; }
@@ -31,9 +32,34 @@ namespace hotelReservation.UserControls
         {
             InitializeComponent();
 
+            LoadLookups();
             LoadRooms();
             RefreshGrid();
             ClearDetails();
+        }
+
+        private void LoadLookups()
+        {
+            cmbRoomType.Items.Clear();
+            cmbViewType.Items.Clear();
+            cmbBedType.Items.Clear();
+            cmbStatus.Items.Clear();
+            cmbStatusFilter.Items.Clear();
+            cmbStatusFilter.Items.Add("All");
+
+            foreach (DataRow row in DbHelper.GetTable("SELECT type_name FROM room_types ORDER BY type_name").Rows)
+                cmbRoomType.Items.Add(row["type_name"].ToString());
+            foreach (DataRow row in DbHelper.GetTable("SELECT view_name FROM view_types ORDER BY view_name").Rows)
+                cmbViewType.Items.Add(row["view_name"].ToString());
+            foreach (DataRow row in DbHelper.GetTable("SELECT configuration_name FROM bed_configurations ORDER BY configuration_name").Rows)
+                cmbBedType.Items.Add(row["configuration_name"].ToString());
+            foreach (DataRow row in DbHelper.GetTable("SELECT status_name FROM room_status ORDER BY status_name").Rows)
+            {
+                string status = row["status_name"].ToString();
+                cmbStatus.Items.Add(status);
+                cmbStatusFilter.Items.Add(status);
+            }
+            if (cmbStatusFilter.Items.Count > 0) cmbStatusFilter.SelectedIndex = 0;
         }
 
         private void txtSearch_TextChanged(object sender, EventArgs e)
@@ -67,15 +93,6 @@ namespace hotelReservation.UserControls
                 return;
             }
 
-            object linkedReservations = DbHelper.Scalar(
-                "SELECT COUNT(*) FROM reservation_rooms rr JOIN rooms r ON r.room_id=rr.room_id WHERE r.room_number=@number",
-                new MySqlParameter("@number", room.RoomNo));
-            if (Convert.ToInt32(linkedReservations) > 0)
-            {
-                MessageBox.Show("This room has reservation history and cannot be deleted.", "Cannot Delete", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
             ShowRoomDetails(room);
         }
 
@@ -94,7 +111,7 @@ namespace hotelReservation.UserControls
                 return;
             }
 
-            if (room.Status == "Occupied" || room.Status == "Reserved")
+            if (room.Status == "OCCUPIED" || room.Status == "RESERVED")
             {
                 MessageBox.Show(
                     "Room " + room.RoomNo + " is " + room.Status.ToLower() + " and cannot be deleted.",
@@ -114,6 +131,15 @@ namespace hotelReservation.UserControls
 
             if (result != DialogResult.Yes)
                 return;
+
+            object linkedReservations = DbHelper.Scalar(
+                "SELECT COUNT(*) FROM reservation_rooms rr JOIN rooms r ON r.room_id=rr.room_id WHERE r.room_number=@number",
+                new MySqlParameter("@number", room.RoomNo));
+            if (Convert.ToInt32(linkedReservations) > 0)
+            {
+                MessageBox.Show("This room has reservation history and cannot be deleted.", "Cannot Delete", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
 
             DbHelper.Execute("DELETE FROM rooms WHERE room_number=@number", new MySqlParameter("@number", room.RoomNo));
 
@@ -178,28 +204,54 @@ namespace hotelReservation.UserControls
             bool isNew = _editing == null;
             RoomRecord room = isNew ? new RoomRecord() : _editing;
 
+            if (cmbRoomType.SelectedItem == null || cmbViewType.SelectedItem == null || cmbBedType.SelectedItem == null || cmbStatus.SelectedItem == null)
+            {
+                MessageBox.Show("Room types, view types, bed configurations, and room statuses must be configured before saving.", "Missing Database Data", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
             room.RoomNo = roomNo;
             room.RoomType = cmbRoomType.SelectedItem.ToString();
+            room.ViewType = cmbViewType.SelectedItem.ToString();
             room.Floor = (int)numFloor.Value;
             room.BedType = cmbBedType.SelectedItem.ToString();
             room.Status = cmbStatus.SelectedItem.ToString();
             room.Rate = rate;
 
-            if (isNew)
-                _rooms.Add(room);
-
-            object typeId = DbHelper.Scalar("SELECT room_type_id FROM room_types WHERE type_name=@type", new MySqlParameter("@type", room.RoomType));
-            if (typeId == null || typeId == DBNull.Value)
+            try
             {
-                MessageBox.Show("The selected room type is not configured in the database.", "Room Type", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                DbHelper.ExecuteInTransaction((connection, transaction) =>
+                {
+                    string sql = isNew
+                        ? "INSERT INTO rooms (room_number,room_type_id,floor,bed_configuration_id,max_occupancy,view_type_id,room_status_id) SELECT @number,rt.room_type_id,@floor,bc.bed_configuration_id,rt.max_occupancy,vt.view_type_id,rs.room_status_id FROM room_types rt CROSS JOIN bed_configurations bc CROSS JOIN view_types vt CROSS JOIN room_status rs WHERE rt.type_name=@type AND bc.configuration_name=@bed AND vt.view_name=@view AND rs.status_name=@status"
+                        : "UPDATE rooms r JOIN room_types rt ON rt.type_name=@type JOIN bed_configurations bc ON bc.configuration_name=@bed JOIN view_types vt ON vt.view_name=@view JOIN room_status rs ON rs.status_name=@status SET r.room_type_id=rt.room_type_id,r.floor=@floor,r.bed_configuration_id=bc.bed_configuration_id,r.max_occupancy=rt.max_occupancy,r.view_type_id=vt.view_type_id,r.room_status_id=rs.room_status_id WHERE r.room_number=@number";
+                    using (var command = new MySqlCommand(sql, connection, transaction))
+                    {
+                        command.Parameters.AddWithValue("@number", room.RoomNo);
+                        command.Parameters.AddWithValue("@type", room.RoomType);
+                        command.Parameters.AddWithValue("@view", room.ViewType);
+                        command.Parameters.AddWithValue("@floor", room.Floor);
+                        command.Parameters.AddWithValue("@bed", room.BedType);
+                        command.Parameters.AddWithValue("@status", room.Status);
+                        if (command.ExecuteNonQuery() != 1)
+                            throw new InvalidOperationException("The selected room lookup data is no longer available.");
+                    }
+                    if (isNew)
+                    {
+                        using (var command = new MySqlCommand("INSERT INTO room_rates(room_type_id,rate_plan_id,base_rate,weekend_rate,extra_guest_fee,effective_from) SELECT rt.room_type_id,rp.rate_plan_id,@rate,@rate,0,CURDATE() FROM room_types rt JOIN rate_plans rp ON rp.plan_name='Standard Rate' WHERE rt.type_name=@type ON DUPLICATE KEY UPDATE base_rate=VALUES(base_rate),weekend_rate=VALUES(weekend_rate)", connection, transaction))
+                        {
+                            command.Parameters.AddWithValue("@rate", rate);
+                            command.Parameters.AddWithValue("@type", room.RoomType);
+                            command.ExecuteNonQuery();
+                        }
+                    }
+                });
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Room could not be saved. Check for duplicate room numbers and valid database lookups. " + ex.Message, "Database Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
-            if (isNew)
-                DbHelper.Execute("INSERT INTO rooms (room_number,room_type_id,floor,bed_config,max_occupancy,status) SELECT @number,room_type_id,@floor,@bed,max_occupancy,@status FROM room_types WHERE room_type_id=@type", new MySqlParameter("@number", room.RoomNo), new MySqlParameter("@type", typeId), new MySqlParameter("@floor", room.Floor), new MySqlParameter("@bed", room.BedType), new MySqlParameter("@status", room.Status));
-            else
-                DbHelper.Execute("UPDATE rooms SET room_type_id=@type,floor=@floor,bed_config=@bed,status=@status WHERE room_number=@number", new MySqlParameter("@type", typeId), new MySqlParameter("@floor", room.Floor), new MySqlParameter("@bed", room.BedType), new MySqlParameter("@status", room.Status), new MySqlParameter("@number", room.RoomNo));
-
-            DbHelper.Execute("INSERT INTO room_rates(room_type_id,rate_plan_id,base_rate,weekend_rate,extra_guest_fee,effective_from) SELECT rt.room_type_id,rp.rate_plan_id,@rate,@rate,0,CURDATE() FROM room_types rt CROSS JOIN rate_plans rp WHERE rt.room_type_id=@type AND rp.plan_name='Standard' ON DUPLICATE KEY UPDATE base_rate=VALUES(base_rate),weekend_rate=VALUES(weekend_rate)", new MySqlParameter("@rate", rate), new MySqlParameter("@type", typeId));
 
             ClearDetails();
             RefreshGrid();
@@ -215,9 +267,9 @@ namespace hotelReservation.UserControls
         private void LoadRooms()
         {
             _rooms.Clear();
-            DataTable table = DbHelper.GetTable("SELECT r.room_number, rt.type_name, r.floor, r.bed_config, r.status, IFNULL((SELECT x.base_rate FROM room_rates x JOIN rate_plans rp ON rp.rate_plan_id=x.rate_plan_id WHERE x.room_type_id=r.room_type_id AND rp.plan_name='Standard' AND x.effective_from<=CURDATE() ORDER BY x.effective_from DESC LIMIT 1),0) AS rate FROM rooms r JOIN room_types rt ON rt.room_type_id=r.room_type_id");
+            DataTable table = DbHelper.GetTable("SELECT r.room_number, rt.type_name, vt.view_name, r.floor, bc.configuration_name, rs.status_name, IFNULL((SELECT x.base_rate FROM room_rates x JOIN rate_plans rp ON rp.rate_plan_id=x.rate_plan_id WHERE x.room_type_id=r.room_type_id AND rp.plan_name='Standard Rate' AND x.effective_from<=CURDATE() ORDER BY x.effective_from DESC LIMIT 1),0) AS rate FROM rooms r JOIN room_types rt ON rt.room_type_id=r.room_type_id JOIN view_types vt ON vt.view_type_id=r.view_type_id JOIN bed_configurations bc ON bc.bed_configuration_id=r.bed_configuration_id JOIN room_status rs ON rs.room_status_id=r.room_status_id");
             foreach (DataRow row in table.Rows)
-                _rooms.Add(new RoomRecord { RoomNo=row["room_number"].ToString(), RoomType=row["type_name"].ToString(), Floor=Convert.ToInt32(row["floor"]), BedType=row["bed_config"].ToString(), Status=row["status"].ToString(), Rate=Convert.ToDecimal(row["rate"]) });
+                _rooms.Add(new RoomRecord { RoomNo=row["room_number"].ToString(), RoomType=row["type_name"].ToString(), ViewType=row["view_name"].ToString(), Floor=Convert.ToInt32(row["floor"]), BedType=row["configuration_name"].ToString(), Status=row["status_name"].ToString(), Rate=Convert.ToDecimal(row["rate"]) });
         }
 
         private void RefreshGrid()
@@ -236,6 +288,7 @@ namespace hotelReservation.UserControls
                 int row = dgvRooms.Rows.Add(
                     room.RoomNo,
                     room.RoomType,
+                    room.ViewType,
                     room.Floor,
                     room.BedType,
                     room.Status,
@@ -252,6 +305,7 @@ namespace hotelReservation.UserControls
 
             return room.RoomNo.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0
                 || room.RoomType.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0
+                || room.ViewType.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0
                 || room.BedType.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
@@ -270,6 +324,7 @@ namespace hotelReservation.UserControls
             txtRoomNo.Text = room.RoomNo;
             txtRoomNo.ReadOnly = true; // the room number is the key, so it stays fixed while editing
             cmbRoomType.SelectedItem = room.RoomType;
+            cmbViewType.SelectedItem = room.ViewType;
             numFloor.Value = room.Floor;
             cmbBedType.SelectedItem = room.BedType;
             cmbStatus.SelectedItem = room.Status;
@@ -283,6 +338,7 @@ namespace hotelReservation.UserControls
             txtRoomNo.Clear();
             txtRoomNo.ReadOnly = false;
             cmbRoomType.SelectedIndex = 0;
+            cmbViewType.SelectedIndex = 0;
             numFloor.Value = 1;
             cmbBedType.SelectedIndex = 0;
             cmbStatus.SelectedIndex = 0;

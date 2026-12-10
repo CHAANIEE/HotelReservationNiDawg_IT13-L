@@ -17,6 +17,7 @@ namespace hotelReservation.UserControls
     {
         private class UserRecord
         {
+            public int UserId { get; set; }
             public string Username { get; set; }
             public string FullName { get; set; }
             public string Role { get; set; }
@@ -30,6 +31,13 @@ namespace hotelReservation.UserControls
         public ucUsers()
         {
             InitializeComponent();
+
+            if (!Session.IsAdmin)
+            {
+                Enabled = false;
+                MessageBox.Show("Administrator access is required to manage user accounts.", "Access Denied", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
 
             LoadUsers();
             RefreshGrid();
@@ -48,12 +56,14 @@ namespace hotelReservation.UserControls
 
         private void btnAdd_Click(object sender, EventArgs e)
         {
+            if (!RequireAdmin()) return;
             ClearDetails();
             txtUsername.Focus();
         }
 
         private void btnEdit_Click(object sender, EventArgs e)
         {
+            if (!RequireAdmin()) return;
             UserRecord user = GetSelectedUser();
 
             if (user == null)
@@ -72,6 +82,7 @@ namespace hotelReservation.UserControls
 
         private void btnDelete_Click(object sender, EventArgs e)
         {
+            if (!RequireAdmin()) return;
             UserRecord user = GetSelectedUser();
 
             if (user == null)
@@ -85,20 +96,9 @@ namespace hotelReservation.UserControls
                 return;
             }
 
-            if (IsActiveAdmin(user) && CountActiveAdmins() == 1)
-            {
-                MessageBox.Show(
-                    "This is the only active Administrator. Make another Administrator active before deleting this account.",
-                    "Cannot Delete",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning
-                );
-                return;
-            }
-
             DialogResult result = MessageBox.Show(
-                "Delete the account for " + user.FullName + " (" + user.Username + ")?",
-                "Confirm Delete",
+                "Deactivate the account for " + user.FullName + " (" + user.Username + ")? This preserves records referenced by reservations and payments.",
+                "Confirm Deactivation",
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Question
             );
@@ -106,10 +106,26 @@ namespace hotelReservation.UserControls
             if (result != DialogResult.Yes)
                 return;
 
-            // Keep the account row: reservations and charges may reference this user.
-            DbHelper.Execute("UPDATE users SET is_active=0 WHERE username=@username", new MySqlParameter("@username", user.Username));
+            try
+            {
+                DbHelper.ExecuteInTransaction((connection, transaction) =>
+                {
+                    EnsureActiveAdminRemains(connection, transaction, user, "", false);
+                    using (var command = new MySqlCommand("UPDATE users SET is_active=0 WHERE user_id=@id AND is_active=1", connection, transaction))
+                    {
+                        command.Parameters.AddWithValue("@id", user.UserId);
+                        if (command.ExecuteNonQuery() != 1)
+                            throw new InvalidOperationException("The selected account is already inactive or no longer exists.");
+                    }
+                });
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("The account could not be deactivated. " + ex.Message, "Database Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
 
-            _users.Remove(user);
+            LoadUsers();
 
             if (_editing == user)
                 ClearDetails();
@@ -119,12 +135,14 @@ namespace hotelReservation.UserControls
 
         private void btnRefresh_Click(object sender, EventArgs e)
         {
+            if (!RequireAdmin()) return;
             LoadUsers();
             RefreshGrid();
         }
 
         private void btnSaveUser_Click(object sender, EventArgs e)
         {
+            if (!RequireAdmin()) return;
             bool isNew = _editing == null;
             string username = txtUsername.Text.Trim();
             string fullName = txtFullName.Text.Trim();
@@ -133,7 +151,7 @@ namespace hotelReservation.UserControls
 
             if (isNew)
             {
-                if (!IsValidUsername(username))
+                if (!IsValidUsername(username) || username.Length > 50)
                 {
                     MessageBox.Show(
                         "Username must be at least 4 characters and use only letters, numbers, dots, or underscores.",
@@ -161,7 +179,7 @@ namespace hotelReservation.UserControls
                 }
             }
 
-            if (fullName.Length == 0)
+            if (fullName.Length == 0 || fullName.Length > 100)
             {
                 MessageBox.Show(
                     "Please enter the full name.",
@@ -215,41 +233,52 @@ namespace hotelReservation.UserControls
             }
 
             string role = cmbRole.SelectedItem.ToString();
-            bool isActive = chkActive.Checked;
-
-            bool isLastAdmin = _editing != null && IsActiveAdmin(_editing) && CountActiveAdmins() == 1;
-            bool staysAdmin = role == "Administrator" && isActive;
-
-            if (isLastAdmin && !staysAdmin)
+            if (role != "Admin" && role != "FrontDesk")
             {
-                MessageBox.Show(
-                    "At least one active Administrator must remain. Make another Administrator active before changing this account.",
-                    "Cannot Change Account",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning
-                );
+                MessageBox.Show("Select a role defined by the database.", "Invalid Role", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
-
+            bool isActive = chkActive.Checked;
             UserRecord user = isNew ? new UserRecord { Username = username } : _editing;
+            string passwordHash = isNew || changingPassword ? HashPassword(password) : null;
+            try
+            {
+                DbHelper.ExecuteInTransaction((connection, transaction) =>
+                {
+                    EnsureActiveAdminRemains(connection, transaction, isNew ? null : user, role, isActive);
+                    string sql = isNew
+                        ? "INSERT INTO users(username,password_hash,full_name,role,is_active) VALUES(@username,@hash,@name,@role,@active)"
+                        : changingPassword
+                            ? "UPDATE users SET full_name=@name,role=@role,is_active=@active,password_hash=@hash WHERE user_id=@id"
+                            : "UPDATE users SET full_name=@name,role=@role,is_active=@active WHERE user_id=@id";
+                    using (var command = new MySqlCommand(sql, connection, transaction))
+                    {
+                        if (isNew) command.Parameters.AddWithValue("@username", username);
+                        command.Parameters.AddWithValue("@name", fullName);
+                        command.Parameters.AddWithValue("@role", role);
+                        command.Parameters.AddWithValue("@active", isActive);
+                        if (isNew || changingPassword) command.Parameters.AddWithValue("@hash", passwordHash);
+                        if (!isNew) command.Parameters.AddWithValue("@id", user.UserId);
+                        int changed = command.ExecuteNonQuery();
+                        if (!isNew && changed != 1)
+                            throw new InvalidOperationException("The selected account no longer exists.");
+                        if (isNew) user.UserId = Convert.ToInt32(command.LastInsertedId);
+                    }
+                });
+            }
+            catch (Exception ex)
+            {
+                LoadUsers();
+                RefreshGrid();
+                MessageBox.Show("Account could not be saved. Check that the username is unique and the selected role is valid. " + ex.Message, "Database Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
 
             user.FullName = fullName;
             user.Role = role;
             user.IsActive = isActive;
-
-            if (isNew || changingPassword)
-                user.PasswordHash = HashPassword(password);
-
-            if (isNew)
-                _users.Add(user);
-
-            string dbRole = role == "Administrator" ? "Admin" : "FrontDesk";
-            if (isNew)
-                DbHelper.Execute("INSERT INTO users(username,password_hash,full_name,role,is_active) VALUES(@username,@hash,@name,@role,@active)", new MySqlParameter("@username", user.Username), new MySqlParameter("@hash", user.PasswordHash), new MySqlParameter("@name", user.FullName), new MySqlParameter("@role", dbRole), new MySqlParameter("@active", user.IsActive));
-            else if (changingPassword)
-                DbHelper.Execute("UPDATE users SET full_name=@name,role=@role,is_active=@active,password_hash=@hash WHERE username=@username", new MySqlParameter("@name", user.FullName), new MySqlParameter("@role", dbRole), new MySqlParameter("@active", user.IsActive), new MySqlParameter("@hash", user.PasswordHash), new MySqlParameter("@username", user.Username));
-            else
-                DbHelper.Execute("UPDATE users SET full_name=@name,role=@role,is_active=@active WHERE username=@username", new MySqlParameter("@name", user.FullName), new MySqlParameter("@role", dbRole), new MySqlParameter("@active", user.IsActive), new MySqlParameter("@username", user.Username));
+            if (isNew || changingPassword) user.PasswordHash = passwordHash;
+            if (isNew) _users.Add(user);
 
             ClearDetails();
             RefreshGrid();
@@ -265,8 +294,9 @@ namespace hotelReservation.UserControls
         private void LoadUsers()
         {
             _users.Clear();
-            DataTable table=DbHelper.GetTable("SELECT username,full_name,role,is_active,password_hash FROM users ORDER BY username");
-            foreach(DataRow row in table.Rows) _users.Add(new UserRecord { Username=row["username"].ToString(),FullName=row["full_name"].ToString(),Role=row["role"].ToString()=="Admin"?"Administrator":"Front Desk",IsActive=Convert.ToBoolean(row["is_active"]),PasswordHash=row["password_hash"].ToString() });
+            DataTable table = DbHelper.GetTable("SELECT user_id,username,full_name,role,is_active,password_hash FROM users ORDER BY username");
+            foreach (DataRow row in table.Rows)
+                _users.Add(new UserRecord { UserId = Convert.ToInt32(row["user_id"]), Username = row["username"].ToString(), FullName = row["full_name"].ToString(), Role = row["role"].ToString(), IsActive = Convert.ToBoolean(row["is_active"]), PasswordHash = row["password_hash"].ToString() });
         }
 
         private void RefreshGrid()
@@ -308,12 +338,29 @@ namespace hotelReservation.UserControls
 
         private bool IsActiveAdmin(UserRecord user)
         {
-            return user.Role == "Administrator" && user.IsActive;
+            return user.Role == "Admin" && user.IsActive;
         }
 
-        private int CountActiveAdmins()
+        private void EnsureActiveAdminRemains(MySqlConnection connection, MySqlTransaction transaction, UserRecord current, string targetRole, bool targetActive)
         {
-            return _users.Count(u => IsActiveAdmin(u));
+            if (current == null || !IsActiveAdmin(current) || (targetRole == "Admin" && targetActive))
+                return;
+
+            int activeAdmins = 0;
+            using (var command = new MySqlCommand("SELECT user_id FROM users WHERE role='Admin' AND is_active=1 FOR UPDATE", connection, transaction))
+            using (var reader = command.ExecuteReader())
+            {
+                while (reader.Read()) activeAdmins++;
+            }
+            if (activeAdmins <= 1)
+                throw new InvalidOperationException("At least one active Admin account must remain.");
+        }
+
+        private bool RequireAdmin()
+        {
+            if (Session.IsAdmin) return true;
+            MessageBox.Show("Administrator access is required to manage user accounts.", "Access Denied", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return false;
         }
 
         private bool IsValidUsername(string username)
@@ -363,7 +410,7 @@ namespace hotelReservation.UserControls
             txtUsername.Clear();
             txtUsername.ReadOnly = false;
             txtFullName.Clear();
-            cmbRole.SelectedItem = "Front Desk";
+            cmbRole.SelectedItem = "FrontDesk";
             chkActive.Checked = true;
             txtPassword.Clear();
             txtConfirmPassword.Clear();
