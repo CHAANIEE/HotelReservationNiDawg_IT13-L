@@ -1,235 +1,305 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Data;
-using System.Drawing;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Forms;
-using MySql.Data.MySqlClient;
 using hotelReservation.Data;
-using hotelReservation.Helpers;
+using hotelReservation.Forms;
 
 namespace hotelReservation.UserControls
 {
     public partial class ucCheckOut : UserControl
     {
-        private class StayRecord
+        // Choices in the Show dropdown. The designer uses the same text.
+        private const string FilterAll = "All";
+        private const string FilterBalanceDue = "Balance Due";
+        private const string FilterPaidInFull = "Paid in Full";
+
+        // One checked-in guest as shown in the list
+        private class CheckedInGuest
         {
-            public string ReservationNo { get; set; }
+            public int ReservationId { get; set; }
+            public string BookingRef { get; set; }
             public string GuestName { get; set; }
-            public string RoomNo { get; set; }
-            public string RoomType { get; set; }
-            public DateTime CheckInDate { get; set; }
-            public DateTime CheckOutDate { get; set; }
-            public decimal RatePerNight { get; set; }
-            public decimal WeekendRate { get; set; }
-            public decimal ExtraCharges { get; set; }
-            public decimal Payments { get; set; }
+            public string RoomNumbers { get; set; }   // Null when no room is assigned
+            public string RoomTypes { get; set; }
+            public DateTime CheckIn { get; set; }
+            public DateTime CheckOut { get; set; }
+            public DateTime? CheckedInAt { get; set; }
+            public decimal Balance { get; set; }      // Still owed. Zero when paid in full.
+
+            public bool HasBalance { get { return Balance > 0m; } }
         }
 
-        private StayRecord _currentStay;
-        private decimal _totalDue;
+        // Every checked-in guest loaded from the database. The list shows the part that matches the filters.
+        private readonly List<CheckedInGuest> _guests = new List<CheckedInGuest>();
 
         public ucCheckOut()
         {
             InitializeComponent();
+            SetupGrid();
+
+            // Shows all guests. Changing the dropdown fills the list through its event handler.
+            cmbFilter.SelectedIndex = 0;
         }
 
-        private void btnSearch_Click(object sender, EventArgs e)
+        protected override void OnVisibleChanged(EventArgs e)
         {
-            if (string.IsNullOrWhiteSpace(txtReservationNo.Text))
-            {
-                MessageBox.Show(
-                    "Please enter a reservation number.",
-                    "Missing Information",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning
-                );
-                return;
-            }
+            base.OnVisibleChanged(e);
 
-            StayRecord stay = FindCheckedInStay(txtReservationNo.Text.Trim());
-
-            if (stay == null)
-            {
-                MessageBox.Show(
-                    "No checked-in stay was found for that reservation number.",
-                    "Not Found",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information
-                );
-                ClearStayDetails();
-                return;
-            }
-
-            ShowStay(stay);
+            // Reload each time the page is opened, so new check-ins and payments appear
+            if (Visible && !DesignMode)
+                LoadGuests();
         }
 
-        private void txtAmountPaid_TextChanged(object sender, EventArgs e)
+        private void btnRefresh_Click(object sender, EventArgs e)
         {
-            UpdateBalance();
+            LoadGuests();
+        }
+
+        private void txtSearch_TextChanged(object sender, EventArgs e)
+        {
+            ShowGuests();
+        }
+
+        private void cmbFilter_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            ShowGuests();
+        }
+
+        private void dgvGuests_SelectionChanged(object sender, EventArgs e)
+        {
+            UpdateButtons(SelectedGuest);
+        }
+
+        private void dgvGuests_CellDoubleClick(object sender, DataGridViewCellEventArgs e)
+        {
+            if (e.RowIndex >= 0)
+                OpenBill();
+        }
+
+        private void btnDetails_Click(object sender, EventArgs e)
+        {
+            OpenBill();
         }
 
         private void btnCheckOut_Click(object sender, EventArgs e)
         {
-            if (_currentStay == null)
+            OpenBill();
+        }
+
+        // Opens the bill for the selected guest. The form does the check-out, so the list
+        // reloads only when a check-out was saved.
+        private void OpenBill()
+        {
+            CheckedInGuest guest = SelectedGuest;
+
+            if (guest == null)
             {
-                MessageBox.Show(
-                    "Please search for a checked-in guest first.",
-                    "Missing Information",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning
-                );
+                Warn("Select a guest first.");
                 return;
             }
 
-            decimal amountPaid = GetAmountPaid();
-
-            if (amountPaid < _totalDue)
+            using (var form = new frmConfirmcheckout(guest.ReservationId))
             {
-                MessageBox.Show(
-                    "The guest still has a balance of " + FormatPeso(_totalDue - amountPaid) + ". Please collect the full amount before checking out.",
-                    "Balance Due",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning
-                );
-                txtAmountPaid.Focus();
-                return;
+                if (form.ShowDialog(this) != DialogResult.OK)
+                    return;
             }
 
-            DialogResult result = MessageBox.Show(
-                "Check out " + _currentStay.GuestName + " from Room " + _currentStay.RoomNo + "?",
-                "Confirm Check-Out",
-                MessageBoxButtons.YesNo,
-                MessageBoxIcon.Question
-            );
+            LoadGuests();
+        }
 
-            if (result != DialogResult.Yes)
-                return;
+        // Reads every checked-in guest and works out what each one owes, then rebuilds the list
+        private void LoadGuests()
+        {
+            _guests.Clear();
 
-            DbHelper.ExecuteInTransaction((connection, transaction) =>
+            try
             {
-                if (_totalDue > 0m)
+                DataTable table = DbHelper.GetTable(
+                    "SELECT r.reservation_id, r.booking_ref, g.full_name, r.check_in_date, r.check_out_date, r.actual_check_in, " +
+                    "GROUP_CONCAT(DISTINCT rm.room_number ORDER BY rm.room_number SEPARATOR ', ') AS room_numbers, " +
+                    "GROUP_CONCAT(DISTINCT rt.type_name ORDER BY rt.type_name SEPARATOR ', ') AS room_types, " +
+                    "COALESCE(SUM(rr.weekday_rate), 0) AS weekday_rate, " +
+                    "COALESCE(SUM(rr.weekend_rate), 0) AS weekend_rate, " +
+                    "COALESCE((SELECT SUM(c.amount) FROM charges c WHERE c.reservation_id = r.reservation_id), 0) AS extra_charges, " +
+                    "COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.reservation_id = r.reservation_id), 0) AS paid " +
+                    "FROM reservations r " +
+                    "JOIN guests g ON g.guest_id = r.guest_id " +
+                    "LEFT JOIN reservation_rooms rr ON rr.reservation_id = r.reservation_id " +
+                    "LEFT JOIN rooms rm ON rm.room_id = rr.room_id " +
+                    "LEFT JOIN room_types rt ON rt.room_type_id = rm.room_type_id " +
+                    "WHERE r.status = 'CheckedIn' " +
+                    "GROUP BY r.reservation_id, r.booking_ref, g.full_name, r.check_in_date, r.check_out_date, r.actual_check_in " +
+                    "ORDER BY r.check_out_date, g.full_name");
+
+                foreach (DataRow row in table.Rows)
                 {
-                    using (var payment = new MySqlCommand("INSERT INTO payments (reservation_id,amount,method,payment_type,amount_tendered,change_given,received_by) SELECT reservation_id,@amount,'Cash','Full',@tender,@change,@user FROM reservations WHERE booking_ref=@ref", connection, transaction))
+                    DateTime checkIn = Convert.ToDateTime(row["check_in_date"]);
+                    DateTime checkOut = Convert.ToDateTime(row["check_out_date"]);
+
+                    StayBill bill = StayBill.Calculate(checkIn, checkOut,
+                        Convert.ToDecimal(row["weekday_rate"]),
+                        Convert.ToDecimal(row["weekend_rate"]),
+                        Convert.ToDecimal(row["extra_charges"]),
+                        Convert.ToDecimal(row["paid"]));
+
+                    _guests.Add(new CheckedInGuest
                     {
-                        payment.Parameters.AddWithValue("@amount", _totalDue);
-                        payment.Parameters.AddWithValue("@tender", amountPaid);
-                        payment.Parameters.AddWithValue("@change", amountPaid - _totalDue);
-                        payment.Parameters.AddWithValue("@user", Session.CurrentUser.UserId);
-                        payment.Parameters.AddWithValue("@ref", _currentStay.ReservationNo);
-                        payment.ExecuteNonQuery();
+                        ReservationId = Convert.ToInt32(row["reservation_id"]),
+                        BookingRef = row["booking_ref"].ToString(),
+                        GuestName = row["full_name"].ToString(),
+                        RoomNumbers = row["room_numbers"] == DBNull.Value ? null : row["room_numbers"].ToString(),
+                        RoomTypes = row["room_types"] == DBNull.Value ? null : row["room_types"].ToString(),
+                        CheckIn = checkIn,
+                        CheckOut = checkOut,
+                        CheckedInAt = row["actual_check_in"] == DBNull.Value
+                            ? (DateTime?)null
+                            : Convert.ToDateTime(row["actual_check_in"]),
+                        Balance = bill.Balance
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Could not load checked-in guests. " + ex.Message, "Database Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+
+            ShowGuests();
+        }
+
+        // Rebuilds the list using the Show filter and the search text
+        private void ShowGuests()
+        {
+            // Keep the same guest selected if still listed
+            int? selectedId = SelectedReservationId;
+
+            string filter = cmbFilter.SelectedItem as string ?? FilterAll;
+            string search = txtSearch.Text.Trim();
+
+            dgvGuests.Rows.Clear();
+
+            int shown = 0;
+            foreach (CheckedInGuest guest in _guests)
+            {
+                if (!MatchesFilter(guest, filter, search))
+                    continue;
+
+                int index = dgvGuests.Rows.Add(
+                    guest.BookingRef,
+                    guest.GuestName,
+                    guest.RoomNumbers ?? "None",
+                    guest.RoomTypes ?? "",
+                    guest.CheckIn.ToString("MMM dd, yyyy"),
+                    guest.CheckOut.ToString("MMM dd, yyyy"),
+                    FormatTime(guest.CheckedInAt),
+                    FormatPeso(guest.Balance));
+
+                dgvGuests.Rows[index].Tag = guest;
+                shown++;
+            }
+
+            if (selectedId.HasValue)
+            {
+                foreach (DataGridViewRow row in dgvGuests.Rows)
+                {
+                    CheckedInGuest guest = row.Tag as CheckedInGuest;
+
+                    if (guest != null && guest.ReservationId == selectedId.Value)
+                    {
+                        row.Selected = true;
+                        break;
                     }
                 }
-                using (var command = new MySqlCommand("UPDATE reservations SET status='CheckedOut', actual_check_out=NOW() WHERE booking_ref=@ref AND status='CheckedIn'", connection, transaction))
-                {
-                    command.Parameters.AddWithValue("@ref", _currentStay.ReservationNo);
-                    if (command.ExecuteNonQuery() != 1)
-                        throw new InvalidOperationException("The reservation is no longer checked in.");
-                }
-                using (var command = new MySqlCommand("UPDATE rooms rm JOIN reservation_rooms rr ON rr.room_id=rm.room_id JOIN reservations res ON res.reservation_id=rr.reservation_id JOIN room_status currentStatus ON currentStatus.room_status_id=rm.room_status_id JOIN room_status availableStatus ON availableStatus.status_name='AVAILABLE' SET rm.room_status_id=availableStatus.room_status_id WHERE res.booking_ref=@ref AND currentStatus.status_name='OCCUPIED'", connection, transaction))
-                {
-                    command.Parameters.AddWithValue("@ref", _currentStay.ReservationNo);
-                    command.ExecuteNonQuery();
-                }
-            });
-            MessageBox.Show("Check-out completed.", "Check-Out", MessageBoxButtons.OK, MessageBoxIcon.Information);
-        }
-
-        private void btnClear_Click(object sender, EventArgs e)
-        {
-            txtReservationNo.Clear();
-            ClearStayDetails();
-            txtReservationNo.Focus();
-        }
-
-        private StayRecord FindCheckedInStay(string reservationNo)
-        {
-            DataTable table = DbHelper.GetTable("SELECT r.booking_ref,g.full_name,GROUP_CONCAT(DISTINCT rm.room_number ORDER BY rm.room_number SEPARATOR ', ') room_number,GROUP_CONCAT(DISTINCT rt.type_name ORDER BY rt.type_name SEPARATOR ', ') type_name,r.actual_check_in,CURDATE() AS check_out_date,COALESCE(SUM(rr.weekday_rate),0) rate,COALESCE(SUM(rr.weekend_rate),0) weekend_rate,COALESCE((SELECT SUM(c.amount) FROM charges c WHERE c.reservation_id=r.reservation_id),0) extras,COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.reservation_id=r.reservation_id),0) paid FROM reservations r JOIN guests g ON g.guest_id=r.guest_id JOIN reservation_rooms rr ON rr.reservation_id=r.reservation_id JOIN rooms rm ON rm.room_id=rr.room_id JOIN room_types rt ON rt.room_type_id=rm.room_type_id WHERE r.booking_ref=@ref AND r.status='CheckedIn' GROUP BY r.reservation_id,r.booking_ref,g.full_name,r.actual_check_in", new MySqlParameter("@ref", reservationNo));
-            if (table.Rows.Count == 0) return null;
-            DataRow row = table.Rows[0];
-            return new StayRecord { ReservationNo = row["booking_ref"].ToString(), GuestName = row["full_name"].ToString(), RoomNo = row["room_number"].ToString(), RoomType = row["type_name"].ToString(), CheckInDate = Convert.ToDateTime(row["actual_check_in"]), CheckOutDate = Convert.ToDateTime(row["check_out_date"]), RatePerNight = Convert.ToDecimal(row["rate"]), WeekendRate = Convert.ToDecimal(row["weekend_rate"]), ExtraCharges = Convert.ToDecimal(row["extras"]), Payments = Convert.ToDecimal(row["paid"]) };
-        }
-
-        private void ShowStay(StayRecord stay)
-        {
-            _currentStay = stay;
-
-            int nights = Math.Max(1, (stay.CheckOutDate.Date - stay.CheckInDate.Date).Days);
-            decimal roomCharges = 0m;
-            for (int i = 0; i < nights; i++)
-            {
-                DateTime night = stay.CheckInDate.Date.AddDays(i);
-                roomCharges += night.DayOfWeek == DayOfWeek.Saturday || night.DayOfWeek == DayOfWeek.Sunday
-                    ? stay.WeekendRate
-                    : stay.RatePerNight;
-            }
-            decimal grossTotal = roomCharges + stay.ExtraCharges;
-            _totalDue = Math.Max(0m, grossTotal - stay.Payments);
-
-            txtGuestName.Text = stay.GuestName;
-            txtRoomNo.Text = stay.RoomNo;
-            txtRoomType.Text = stay.RoomType;
-            txtCheckInDate.Text = stay.CheckInDate.ToString("MMM dd, yyyy");
-            txtCheckOutDate.Text = stay.CheckOutDate.ToString("MMM dd, yyyy");
-
-            txtNights.Text = nights.ToString();
-            txtRoomCharges.Text = FormatPeso(roomCharges);
-            txtExtraCharges.Text = FormatPeso(stay.ExtraCharges);
-            txtTotalDue.Text = FormatPeso(grossTotal);
-
-            txtAmountPaid.Clear();
-            UpdateBalance();
-        }
-
-        private void ClearStayDetails()
-        {
-            _currentStay = null;
-            _totalDue = 0m;
-
-            txtGuestName.Clear();
-            txtRoomNo.Clear();
-            txtRoomType.Clear();
-            txtCheckInDate.Clear();
-            txtCheckOutDate.Clear();
-            txtNights.Clear();
-            txtRoomCharges.Clear();
-            txtExtraCharges.Clear();
-            txtTotalDue.Clear();
-            txtAmountPaid.Clear();
-
-            UpdateBalance();
-        }
-
-        private void UpdateBalance()
-        {
-            if (_currentStay == null)
-            {
-                txtBalance.Text = FormatPeso(0m);
-                btnCheckOut.Enabled = false;
-                return;
             }
 
-            decimal balance = _totalDue - GetAmountPaid();
-            txtBalance.Text = FormatPeso(Math.Max(balance, 0m));
-            btnCheckOut.Enabled = balance <= 0m;
+            lblCount.Text = "Showing " + shown + " of " + _guests.Count + " checked-in guest(s)";
+            UpdateButtons(SelectedGuest);
         }
 
-        private decimal GetAmountPaid()
+        // Both buttons open the same bill, so they are enabled whenever a guest is selected
+        private void UpdateButtons(CheckedInGuest guest)
         {
-            decimal amount;
-
-            if (decimal.TryParse(txtAmountPaid.Text.Trim(), out amount))
-                return amount;
-
-            return 0m;
+            btnDetails.Enabled = guest != null;
+            btnCheckOut.Enabled = guest != null;
         }
 
-        private string FormatPeso(decimal amount)
+        private CheckedInGuest SelectedGuest
+        {
+            get
+            {
+                if (dgvGuests.SelectedRows.Count == 0)
+                    return null;
+
+                return dgvGuests.SelectedRows[0].Tag as CheckedInGuest;
+            }
+        }
+
+        private int? SelectedReservationId
+        {
+            get
+            {
+                CheckedInGuest guest = SelectedGuest;
+                return guest == null ? (int?)null : guest.ReservationId;
+            }
+        }
+
+        private void SetupGrid()
+        {
+            AddColumn("Booking Ref", 90, false);
+            AddColumn("Guest", 160, false);
+            AddColumn("Room", 70, false);
+            AddColumn("Room Type", 110, false);
+            AddColumn("Check-In", 100, false);
+            AddColumn("Check-Out", 100, false);
+            AddColumn("Checked-In At", 150, false);
+            AddColumn("Balance Due", 110, true);
+        }
+
+        private void AddColumn(string header, int fillWeight, bool alignRight)
+        {
+            int index = dgvGuests.Columns.Add("col" + dgvGuests.Columns.Count, header);
+            dgvGuests.Columns[index].FillWeight = fillWeight;
+            dgvGuests.Columns[index].SortMode = DataGridViewColumnSortMode.NotSortable;
+
+            if (alignRight)
+                dgvGuests.Columns[index].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+        }
+
+        private static bool MatchesFilter(CheckedInGuest guest, string filter, string search)
+        {
+            if (filter == FilterBalanceDue && !guest.HasBalance)
+                return false;
+
+            if (filter == FilterPaidInFull && guest.HasBalance)
+                return false;
+
+            if (search.Length == 0)
+                return true;
+
+            return Contains(guest.BookingRef, search)
+                || Contains(guest.GuestName, search)
+                || Contains(guest.RoomNumbers, search);
+        }
+
+        private static bool Contains(string text, string search)
+        {
+            return text != null && text.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        private static string FormatPeso(decimal amount)
         {
             return "\u20B1" + amount.ToString("N2");
+        }
+
+        private static string FormatTime(DateTime? time)
+        {
+            return time.HasValue ? time.Value.ToString("MMM dd, yyyy hh:mm tt") : "";
+        }
+
+        private static void Warn(string message)
+        {
+            MessageBox.Show(message, "Check-Out", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
 }

@@ -40,16 +40,17 @@
             this.chbRemember = new System.Windows.Forms.CheckBox();
             this.linkForgot = new System.Windows.Forms.LinkLabel();
             this.btnSignin = new System.Windows.Forms.Button();
-            this.linkFirstTimeSetup = new System.Windows.Forms.LinkLabel();
+            this.checkBox1 = new System.Windows.Forms.CheckBox();
             this.pnlBrand.SuspendLayout();
             this.SuspendLayout();
             // 
             // pnlBrand
             // 
-            this.pnlBrand.BackColor = System.Drawing.Color.FromArgb(30, 57, 50);
+            this.pnlBrand.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(30)))), ((int)(((byte)(57)))), ((int)(((byte)(50)))));
             this.pnlBrand.Controls.Add(this.lblBrand);
             this.pnlBrand.Controls.Add(this.lblSystem);
             this.pnlBrand.Dock = System.Windows.Forms.DockStyle.Left;
+            this.pnlBrand.Location = new System.Drawing.Point(0, 0);
             this.pnlBrand.Name = "pnlBrand";
             this.pnlBrand.Size = new System.Drawing.Size(320, 460);
             this.pnlBrand.TabIndex = 6;
@@ -57,20 +58,22 @@
             // lblBrand
             // 
             this.lblBrand.Font = new System.Drawing.Font("Segoe UI", 22F, System.Drawing.FontStyle.Bold);
-            this.lblBrand.ForeColor = System.Drawing.Color.FromArgb(203, 162, 88);
+            this.lblBrand.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(203)))), ((int)(((byte)(162)))), ((int)(((byte)(88)))));
             this.lblBrand.Location = new System.Drawing.Point(20, 150);
             this.lblBrand.Name = "lblBrand";
             this.lblBrand.Size = new System.Drawing.Size(280, 90);
+            this.lblBrand.TabIndex = 0;
             this.lblBrand.Text = "LUMINA\r\nHOTEL";
             this.lblBrand.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             // 
             // lblSystem
             // 
             this.lblSystem.Font = new System.Drawing.Font("Segoe UI", 10F);
-            this.lblSystem.ForeColor = System.Drawing.Color.FromArgb(212, 233, 226);
+            this.lblSystem.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(212)))), ((int)(((byte)(233)))), ((int)(((byte)(226)))));
             this.lblSystem.Location = new System.Drawing.Point(20, 255);
             this.lblSystem.Name = "lblSystem";
             this.lblSystem.Size = new System.Drawing.Size(280, 50);
+            this.lblSystem.TabIndex = 1;
             this.lblSystem.Text = "Hotel Reservation and\r\nManagement System";
             this.lblSystem.TextAlign = System.Drawing.ContentAlignment.TopCenter;
             // 
@@ -78,27 +81,33 @@
             // 
             this.lblWelcome.AutoSize = true;
             this.lblWelcome.Font = new System.Drawing.Font("Segoe UI", 20F, System.Drawing.FontStyle.Bold);
-            this.lblWelcome.ForeColor = System.Drawing.Color.FromArgb(30, 57, 50);
+            this.lblWelcome.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(30)))), ((int)(((byte)(57)))), ((int)(((byte)(50)))));
             this.lblWelcome.Location = new System.Drawing.Point(374, 50);
             this.lblWelcome.Name = "lblWelcome";
+            this.lblWelcome.Size = new System.Drawing.Size(203, 37);
+            this.lblWelcome.TabIndex = 0;
             this.lblWelcome.Text = "Welcome back";
             // 
             // lblSubtitle
             // 
             this.lblSubtitle.AutoSize = true;
             this.lblSubtitle.Font = new System.Drawing.Font("Segoe UI", 10F);
-            this.lblSubtitle.ForeColor = System.Drawing.Color.FromArgb(110, 110, 110);
+            this.lblSubtitle.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(110)))), ((int)(((byte)(110)))), ((int)(((byte)(110)))));
             this.lblSubtitle.Location = new System.Drawing.Point(378, 95);
             this.lblSubtitle.Name = "lblSubtitle";
+            this.lblSubtitle.Size = new System.Drawing.Size(124, 19);
+            this.lblSubtitle.TabIndex = 1;
             this.lblSubtitle.Text = "Sign in to continue";
             // 
             // lblUsername
             // 
             this.lblUsername.AutoSize = true;
             this.lblUsername.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
-            this.lblUsername.ForeColor = System.Drawing.Color.FromArgb(30, 57, 50);
+            this.lblUsername.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(30)))), ((int)(((byte)(57)))), ((int)(((byte)(50)))));
             this.lblUsername.Location = new System.Drawing.Point(378, 145);
             this.lblUsername.Name = "lblUsername";
+            this.lblUsername.Size = new System.Drawing.Size(69, 17);
+            this.lblUsername.TabIndex = 2;
             this.lblUsername.Text = "Username";
             // 
             // txtUsername
@@ -114,9 +123,11 @@
             // 
             this.lblPassword.AutoSize = true;
             this.lblPassword.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
-            this.lblPassword.ForeColor = System.Drawing.Color.FromArgb(30, 57, 50);
+            this.lblPassword.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(30)))), ((int)(((byte)(57)))), ((int)(((byte)(50)))));
             this.lblPassword.Location = new System.Drawing.Point(378, 215);
             this.lblPassword.Name = "lblPassword";
+            this.lblPassword.Size = new System.Drawing.Size(66, 17);
+            this.lblPassword.TabIndex = 3;
             this.lblPassword.Text = "Password";
             // 
             // txtPassword
@@ -132,17 +143,18 @@
             // chbRemember
             // 
             this.chbRemember.AutoSize = true;
-            this.chbRemember.ForeColor = System.Drawing.Color.FromArgb(60, 60, 60);
+            this.chbRemember.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(60)))), ((int)(((byte)(60)))), ((int)(((byte)(60)))));
             this.chbRemember.Location = new System.Drawing.Point(380, 283);
             this.chbRemember.Name = "chbRemember";
+            this.chbRemember.Size = new System.Drawing.Size(143, 19);
             this.chbRemember.TabIndex = 2;
             this.chbRemember.Text = "Remember this device";
             this.chbRemember.UseVisualStyleBackColor = true;
             // 
             // linkForgot
             // 
-            this.linkForgot.ActiveLinkColor = System.Drawing.Color.FromArgb(30, 57, 50);
-            this.linkForgot.LinkColor = System.Drawing.Color.FromArgb(0, 112, 74);
+            this.linkForgot.ActiveLinkColor = System.Drawing.Color.FromArgb(((int)(((byte)(30)))), ((int)(((byte)(57)))), ((int)(((byte)(50)))));
+            this.linkForgot.LinkColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(112)))), ((int)(((byte)(74)))));
             this.linkForgot.Location = new System.Drawing.Point(550, 281);
             this.linkForgot.Name = "linkForgot";
             this.linkForgot.Size = new System.Drawing.Size(150, 22);
@@ -154,10 +166,10 @@
             // 
             // btnSignin
             // 
-            this.btnSignin.BackColor = System.Drawing.Color.FromArgb(0, 112, 74);
+            this.btnSignin.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(112)))), ((int)(((byte)(74)))));
             this.btnSignin.Cursor = System.Windows.Forms.Cursors.Hand;
             this.btnSignin.FlatAppearance.BorderSize = 0;
-            this.btnSignin.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(0, 98, 65);
+            this.btnSignin.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(98)))), ((int)(((byte)(65)))));
             this.btnSignin.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnSignin.Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold);
             this.btnSignin.ForeColor = System.Drawing.Color.White;
@@ -169,25 +181,24 @@
             this.btnSignin.UseVisualStyleBackColor = false;
             this.btnSignin.Click += new System.EventHandler(this.btnSignin_Click);
             // 
-            // linkFirstTimeSetup
+            // checkBox1
             // 
-            this.linkFirstTimeSetup.AutoSize = true;
-            this.linkFirstTimeSetup.LinkColor = System.Drawing.Color.FromArgb(0, 112, 74);
-            this.linkFirstTimeSetup.Location = new System.Drawing.Point(456, 393);
-            this.linkFirstTimeSetup.Name = "linkFirstTimeSetup";
-            this.linkFirstTimeSetup.Size = new System.Drawing.Size(168, 15);
-            this.linkFirstTimeSetup.TabIndex = 5;
-            this.linkFirstTimeSetup.TabStop = true;
-            this.linkFirstTimeSetup.Text = "First-time administrator setup";
-            this.linkFirstTimeSetup.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.linkFirstTimeSetup_LinkClicked);
+            this.checkBox1.AutoSize = true;
+            this.checkBox1.Location = new System.Drawing.Point(676, 246);
+            this.checkBox1.Name = "checkBox1";
+            this.checkBox1.Size = new System.Drawing.Size(15, 14);
+            this.checkBox1.TabIndex = 7;
+            this.checkBox1.UseVisualStyleBackColor = true;
+            this.checkBox1.CheckedChanged += new System.EventHandler(this.checkBox1_CheckedChanged);
             // 
             // frmLogin
             // 
             this.AcceptButton = this.btnSignin;
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.BackColor = System.Drawing.Color.FromArgb(242, 240, 235);
+            this.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(242)))), ((int)(((byte)(240)))), ((int)(((byte)(235)))));
             this.ClientSize = new System.Drawing.Size(760, 460);
+            this.Controls.Add(this.checkBox1);
             this.Controls.Add(this.lblWelcome);
             this.Controls.Add(this.lblSubtitle);
             this.Controls.Add(this.lblUsername);
@@ -197,7 +208,6 @@
             this.Controls.Add(this.chbRemember);
             this.Controls.Add(this.linkForgot);
             this.Controls.Add(this.btnSignin);
-            this.Controls.Add(this.linkFirstTimeSetup);
             this.Controls.Add(this.pnlBrand);
             this.Font = new System.Drawing.Font("Segoe UI", 9F);
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedSingle;
@@ -225,6 +235,6 @@
         private System.Windows.Forms.CheckBox chbRemember;
         private System.Windows.Forms.LinkLabel linkForgot;
         private System.Windows.Forms.Button btnSignin;
-        private System.Windows.Forms.LinkLabel linkFirstTimeSetup;
+        private System.Windows.Forms.CheckBox checkBox1;
     }
 }

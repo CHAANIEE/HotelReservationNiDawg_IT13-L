@@ -167,6 +167,60 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Data\DbHelper.cs" />
+    <Compile Include="Forms\frmAccountdetails.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\frmAccountdetails.Designer.cs">
+      <DependentUpon>frmAccountdetails.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\frmAddguest.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\frmAddguest.Designer.cs">
+      <DependentUpon>frmAddguest.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\frmAddreservation.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\frmAddreservation.Designer.cs">
+      <DependentUpon>frmAddreservation.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\frmAddroom.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\frmAddroom.Designer.cs">
+      <DependentUpon>frmAddroom.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\frmAdduser.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\frmAdduser.Designer.cs">
+      <DependentUpon>frmAdduser.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\frmConfirmcheckin.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\frmConfirmcheckin.Designer.cs">
+      <DependentUpon>frmConfirmcheckin.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\frmConfirmcheckout.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\frmConfirmcheckout.Designer.cs">
+      <DependentUpon>frmConfirmcheckout.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\frmEditguest.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\frmEditguest.Designer.cs">
+      <DependentUpon>frmEditguest.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\frmEditreservation.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\frmEditreservation.Designer.cs">
+      <DependentUpon>frmEditreservation.cs</DependentUpon>
+    </Compile>
     <Compile Include="Forms\frmLogin.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -179,9 +233,23 @@
     <Compile Include="Forms\frmMain.Designer.cs">
       <DependentUpon>frmMain.cs</DependentUpon>
     </Compile>
+    <Compile Include="Forms\frmEditroom.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\frmEditroom.Designer.cs">
+      <DependentUpon>frmEditroom.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\frmPayment.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\frmPayment.Designer.cs">
+      <DependentUpon>frmPayment.cs</DependentUpon>
+    </Compile>
     <Compile Include="GenerateAdminPassword.cs" />
+    <Compile Include="Helpers\FolioService.cs" />
     <Compile Include="Helpers\PasswordHasher.cs" />
     <Compile Include="Helpers\Session.cs" />
+    <Compile Include="Helpers\UserService.cs" />
     <Compile Include="Helpers\Validator.cs" />
     <Compile Include="Interfaces\IPayable.cs" />
     <Compile Include="Interfaces\IRateStrategy.cs" />
@@ -273,11 +341,32 @@
     <Compile Include="UserControls\ucUsers.Designer.cs">
       <DependentUpon>ucUsers.cs</DependentUpon>
     </Compile>
+    <EmbeddedResource Include="Forms\frmAddguest.resx">
+      <DependentUpon>frmAddguest.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\frmAddreservation.resx">
+      <DependentUpon>frmAddreservation.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\frmAddroom.resx">
+      <DependentUpon>frmAddroom.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\frmConfirmcheckin.resx">
+      <DependentUpon>frmConfirmcheckin.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\frmEditguest.resx">
+      <DependentUpon>frmEditguest.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\frmEditreservation.resx">
+      <DependentUpon>frmEditreservation.cs</DependentUpon>
+    </EmbeddedResource>
     <EmbeddedResource Include="Forms\frmLogin.resx">
       <DependentUpon>frmLogin.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="Forms\frmMain.resx">
       <DependentUpon>frmMain.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\frmEditroom.resx">
+      <DependentUpon>frmEditroom.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="Properties\Resources.resx">
       <Generator>ResXFileCodeGenerator</Generator>

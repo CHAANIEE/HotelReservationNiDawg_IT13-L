@@ -19,295 +19,169 @@
             this.pnlHeader = new System.Windows.Forms.Panel();
             this.lblTitle = new System.Windows.Forms.Label();
             this.lblSubtitle = new System.Windows.Forms.Label();
-
-            this.grpSearch = new System.Windows.Forms.GroupBox();
-            this.lblReservationNo = new System.Windows.Forms.Label();
-            this.txtReservationNo = new System.Windows.Forms.TextBox();
-            this.btnSearch = new System.Windows.Forms.Button();
-
-            this.grpFolio = new System.Windows.Forms.GroupBox();
-            this.lblFolioInfo = new System.Windows.Forms.Label();
-            this.dgvFolio = new System.Windows.Forms.DataGridView();
-
-            this.grpPayment = new System.Windows.Forms.GroupBox();
-            this.lblTotalCharges = new System.Windows.Forms.Label();
-            this.txtTotalCharges = new System.Windows.Forms.TextBox();
-            this.lblPaidToDate = new System.Windows.Forms.Label();
-            this.txtPaidToDate = new System.Windows.Forms.TextBox();
-            this.lblBalance = new System.Windows.Forms.Label();
-            this.txtBalance = new System.Windows.Forms.TextBox();
-            this.lblPaymentMethod = new System.Windows.Forms.Label();
-            this.cmbPaymentMethod = new System.Windows.Forms.ComboBox();
-            this.lblAmountReceived = new System.Windows.Forms.Label();
-            this.txtAmountReceived = new System.Windows.Forms.TextBox();
-            this.lblReference = new System.Windows.Forms.Label();
-            this.txtReference = new System.Windows.Forms.TextBox();
-
-            this.btnSaveReceipt = new System.Windows.Forms.Button();
+            this.grpBills = new System.Windows.Forms.GroupBox();
+            this.lblSearch = new System.Windows.Forms.Label();
+            this.txtSearch = new System.Windows.Forms.TextBox();
+            this.lblFilter = new System.Windows.Forms.Label();
+            this.cmbFilter = new System.Windows.Forms.ComboBox();
+            this.btnRefresh = new System.Windows.Forms.Button();
+            this.dgvBills = new System.Windows.Forms.DataGridView();
+            this.lblCount = new System.Windows.Forms.Label();
             this.btnRecordPayment = new System.Windows.Forms.Button();
-            this.btnClear = new System.Windows.Forms.Button();
-
             this.pnlHeader.SuspendLayout();
-            this.grpSearch.SuspendLayout();
-            this.grpFolio.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.dgvFolio)).BeginInit();
-            this.grpPayment.SuspendLayout();
+            this.grpBills.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.dgvBills)).BeginInit();
             this.SuspendLayout();
-
             // 
-            // ucBilling
-            // 
-            this.BackColor = System.Drawing.Color.FromArgb(247, 245, 240);
-            this.Name = "ucBilling";
-            this.Size = new System.Drawing.Size(900, 600);
-
-            // 
-            // Header
+            // pnlHeader
             // 
             this.pnlHeader.BackColor = System.Drawing.Color.FromArgb(30, 57, 50);
+            this.pnlHeader.Controls.Add(this.lblTitle);
+            this.pnlHeader.Controls.Add(this.lblSubtitle);
             this.pnlHeader.Location = new System.Drawing.Point(20, 20);
             this.pnlHeader.Name = "pnlHeader";
-            this.pnlHeader.Size = new System.Drawing.Size(860, 90);
-
+            this.pnlHeader.Size = new System.Drawing.Size(860, 80);
+            this.pnlHeader.TabIndex = 0;
+            // 
+            // lblTitle
+            // 
             this.lblTitle.AutoSize = true;
             this.lblTitle.Font = new System.Drawing.Font("Segoe UI", 21F, System.Drawing.FontStyle.Bold);
             this.lblTitle.ForeColor = System.Drawing.Color.White;
-            this.lblTitle.Location = new System.Drawing.Point(25, 15);
+            this.lblTitle.Location = new System.Drawing.Point(25, 12);
             this.lblTitle.Name = "lblTitle";
+            this.lblTitle.TabIndex = 0;
             this.lblTitle.Text = "Billing and Payment";
-
+            // 
+            // lblSubtitle
+            // 
             this.lblSubtitle.AutoSize = true;
             this.lblSubtitle.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.lblSubtitle.ForeColor = System.Drawing.Color.FromArgb(220, 230, 220);
-            this.lblSubtitle.Location = new System.Drawing.Point(29, 55);
+            this.lblSubtitle.Location = new System.Drawing.Point(29, 50);
             this.lblSubtitle.Name = "lblSubtitle";
-            this.lblSubtitle.Text = "View guest folios, record payments, and save receipts";
-
-            this.pnlHeader.Controls.Add(this.lblTitle);
-            this.pnlHeader.Controls.Add(this.lblSubtitle);
-
+            this.lblSubtitle.TabIndex = 1;
+            this.lblSubtitle.Text = "Full price for every reserved and checked-in guest. Double-click a guest to record a payment.";
             // 
-            // Folio Search
+            // grpBills
             // 
-            this.grpSearch.BackColor = System.Drawing.Color.White;
-            this.grpSearch.Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold);
-            this.grpSearch.ForeColor = System.Drawing.Color.FromArgb(30, 57, 50);
-            this.grpSearch.Location = new System.Drawing.Point(20, 130);
-            this.grpSearch.Name = "grpSearch";
-            this.grpSearch.Size = new System.Drawing.Size(860, 100);
-            this.grpSearch.Text = "Guest Folio Search";
-
-            this.lblReservationNo.AutoSize = true;
-            this.lblReservationNo.Font = new System.Drawing.Font("Segoe UI", 10F);
-            this.lblReservationNo.ForeColor = System.Drawing.Color.FromArgb(45, 55, 50);
-            this.lblReservationNo.Location = new System.Drawing.Point(25, 45);
-            this.lblReservationNo.Name = "lblReservationNo";
-            this.lblReservationNo.Text = "Reservation No.:";
-
-            this.txtReservationNo.Font = new System.Drawing.Font("Segoe UI", 10F);
-            this.txtReservationNo.Location = new System.Drawing.Point(155, 42);
-            this.txtReservationNo.Name = "txtReservationNo";
-            this.txtReservationNo.Size = new System.Drawing.Size(430, 25);
-
-            this.btnSearch.BackColor = System.Drawing.Color.FromArgb(0, 98, 65);
-            this.btnSearch.FlatAppearance.BorderSize = 0;
-            this.btnSearch.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnSearch.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
-            this.btnSearch.ForeColor = System.Drawing.Color.White;
-            this.btnSearch.Location = new System.Drawing.Point(610, 39);
-            this.btnSearch.Name = "btnSearch";
-            this.btnSearch.Size = new System.Drawing.Size(120, 32);
-            this.btnSearch.Text = "Search";
-            this.btnSearch.UseVisualStyleBackColor = false;
-            this.btnSearch.Click += new System.EventHandler(this.btnSearch_Click);
-
-            this.grpSearch.Controls.Add(this.lblReservationNo);
-            this.grpSearch.Controls.Add(this.txtReservationNo);
-            this.grpSearch.Controls.Add(this.btnSearch);
-
+            this.grpBills.BackColor = System.Drawing.Color.White;
+            this.grpBills.Controls.Add(this.lblSearch);
+            this.grpBills.Controls.Add(this.txtSearch);
+            this.grpBills.Controls.Add(this.lblFilter);
+            this.grpBills.Controls.Add(this.cmbFilter);
+            this.grpBills.Controls.Add(this.btnRefresh);
+            this.grpBills.Controls.Add(this.dgvBills);
+            this.grpBills.Controls.Add(this.lblCount);
+            this.grpBills.Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold);
+            this.grpBills.ForeColor = System.Drawing.Color.FromArgb(30, 57, 50);
+            this.grpBills.Location = new System.Drawing.Point(20, 110);
+            this.grpBills.Name = "grpBills";
+            this.grpBills.Size = new System.Drawing.Size(860, 400);
+            this.grpBills.TabIndex = 1;
+            this.grpBills.TabStop = false;
+            this.grpBills.Text = "Guest Bills";
             // 
-            // Folio Statement
+            // lblSearch
             // 
-            this.grpFolio.BackColor = System.Drawing.Color.White;
-            this.grpFolio.Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold);
-            this.grpFolio.ForeColor = System.Drawing.Color.FromArgb(30, 57, 50);
-            this.grpFolio.Location = new System.Drawing.Point(20, 250);
-            this.grpFolio.Name = "grpFolio";
-            this.grpFolio.Size = new System.Drawing.Size(520, 255);
-            this.grpFolio.Text = "Folio Statement";
-
-            this.lblFolioInfo.AutoSize = false;
-            this.lblFolioInfo.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
-            this.lblFolioInfo.ForeColor = System.Drawing.Color.FromArgb(45, 55, 50);
-            this.lblFolioInfo.Location = new System.Drawing.Point(15, 28);
-            this.lblFolioInfo.Name = "lblFolioInfo";
-            this.lblFolioInfo.Size = new System.Drawing.Size(490, 20);
-            this.lblFolioInfo.Text = "No folio selected";
-            this.lblFolioInfo.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-
-            this.dgvFolio.AllowUserToAddRows = false;
-            this.dgvFolio.AllowUserToDeleteRows = false;
-            this.dgvFolio.AllowUserToResizeRows = false;
-            this.dgvFolio.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
-            this.dgvFolio.BackgroundColor = System.Drawing.Color.White;
-            this.dgvFolio.BorderStyle = System.Windows.Forms.BorderStyle.None;
-            this.dgvFolio.CellBorderStyle = System.Windows.Forms.DataGridViewCellBorderStyle.SingleHorizontal;
-            this.dgvFolio.ColumnHeadersBorderStyle = System.Windows.Forms.DataGridViewHeaderBorderStyle.None;
-            this.dgvFolio.ColumnHeadersHeight = 30;
-            this.dgvFolio.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-            this.dgvFolio.EnableHeadersVisualStyles = false;
-            this.dgvFolio.GridColor = System.Drawing.Color.FromArgb(225, 225, 220);
-            this.dgvFolio.Location = new System.Drawing.Point(15, 55);
-            this.dgvFolio.MultiSelect = false;
-            this.dgvFolio.Name = "dgvFolio";
-            this.dgvFolio.ReadOnly = true;
-            this.dgvFolio.RowHeadersVisible = false;
-            this.dgvFolio.RowTemplate.Height = 26;
-            this.dgvFolio.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
-            this.dgvFolio.Size = new System.Drawing.Size(490, 190);
-            this.dgvFolio.ColumnHeadersDefaultCellStyle.BackColor = System.Drawing.Color.FromArgb(30, 57, 50);
-            this.dgvFolio.ColumnHeadersDefaultCellStyle.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
-            this.dgvFolio.ColumnHeadersDefaultCellStyle.ForeColor = System.Drawing.Color.White;
-            this.dgvFolio.ColumnHeadersDefaultCellStyle.SelectionBackColor = System.Drawing.Color.FromArgb(30, 57, 50);
-            this.dgvFolio.ColumnHeadersDefaultCellStyle.SelectionForeColor = System.Drawing.Color.White;
-            this.dgvFolio.DefaultCellStyle.BackColor = System.Drawing.Color.White;
-            this.dgvFolio.DefaultCellStyle.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.dgvFolio.DefaultCellStyle.ForeColor = System.Drawing.Color.FromArgb(40, 40, 40);
-            this.dgvFolio.DefaultCellStyle.Padding = new System.Windows.Forms.Padding(8, 0, 0, 0);
-            this.dgvFolio.DefaultCellStyle.SelectionBackColor = System.Drawing.Color.FromArgb(0, 98, 65);
-            this.dgvFolio.DefaultCellStyle.SelectionForeColor = System.Drawing.Color.White;
-            this.dgvFolio.AlternatingRowsDefaultCellStyle.BackColor = System.Drawing.Color.FromArgb(247, 246, 242);
-            ((System.ComponentModel.ISupportInitialize)(this.dgvFolio)).EndInit();
-
-            this.grpFolio.Controls.Add(this.lblFolioInfo);
-            this.grpFolio.Controls.Add(this.dgvFolio);
-
+            this.lblSearch.AutoSize = true;
+            this.lblSearch.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.lblSearch.ForeColor = System.Drawing.Color.FromArgb(45, 55, 50);
+            this.lblSearch.Location = new System.Drawing.Point(20, 30);
+            this.lblSearch.Name = "lblSearch";
+            this.lblSearch.TabIndex = 0;
+            this.lblSearch.Text = "Search:";
             // 
-            // Payment
+            // txtSearch
             // 
-            this.grpPayment.BackColor = System.Drawing.Color.White;
-            this.grpPayment.Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold);
-            this.grpPayment.ForeColor = System.Drawing.Color.FromArgb(30, 57, 50);
-            this.grpPayment.Location = new System.Drawing.Point(555, 250);
-            this.grpPayment.Name = "grpPayment";
-            this.grpPayment.Size = new System.Drawing.Size(325, 255);
-            this.grpPayment.Text = "Payment";
-
-            this.lblTotalCharges.AutoSize = true;
-            this.lblTotalCharges.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.lblTotalCharges.ForeColor = System.Drawing.Color.FromArgb(45, 55, 50);
-            this.lblTotalCharges.Location = new System.Drawing.Point(20, 40);
-            this.lblTotalCharges.Name = "lblTotalCharges";
-            this.lblTotalCharges.Text = "Total Charges:";
-
-            this.txtTotalCharges.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.txtTotalCharges.Location = new System.Drawing.Point(140, 37);
-            this.txtTotalCharges.Name = "txtTotalCharges";
-            this.txtTotalCharges.ReadOnly = true;
-            this.txtTotalCharges.Size = new System.Drawing.Size(165, 23);
-
-            this.lblPaidToDate.AutoSize = true;
-            this.lblPaidToDate.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.lblPaidToDate.ForeColor = System.Drawing.Color.FromArgb(45, 55, 50);
-            this.lblPaidToDate.Location = new System.Drawing.Point(20, 75);
-            this.lblPaidToDate.Name = "lblPaidToDate";
-            this.lblPaidToDate.Text = "Paid to Date:";
-
-            this.txtPaidToDate.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.txtPaidToDate.Location = new System.Drawing.Point(140, 72);
-            this.txtPaidToDate.Name = "txtPaidToDate";
-            this.txtPaidToDate.ReadOnly = true;
-            this.txtPaidToDate.Size = new System.Drawing.Size(165, 23);
-
-            this.lblBalance.AutoSize = true;
-            this.lblBalance.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
-            this.lblBalance.ForeColor = System.Drawing.Color.FromArgb(45, 55, 50);
-            this.lblBalance.Location = new System.Drawing.Point(20, 110);
-            this.lblBalance.Name = "lblBalance";
-            this.lblBalance.Text = "Balance Due:";
-
-            this.txtBalance.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
-            this.txtBalance.Location = new System.Drawing.Point(140, 107);
-            this.txtBalance.Name = "txtBalance";
-            this.txtBalance.ReadOnly = true;
-            this.txtBalance.Size = new System.Drawing.Size(165, 23);
-
-            this.lblPaymentMethod.AutoSize = true;
-            this.lblPaymentMethod.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.lblPaymentMethod.ForeColor = System.Drawing.Color.FromArgb(45, 55, 50);
-            this.lblPaymentMethod.Location = new System.Drawing.Point(20, 150);
-            this.lblPaymentMethod.Name = "lblPaymentMethod";
-            this.lblPaymentMethod.Text = "Method:";
-
-            this.cmbPaymentMethod.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.cmbPaymentMethod.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.cmbPaymentMethod.Items.AddRange(new object[] {
-            "Cash",
-            "Credit Card",
-            "Debit Card",
-            "GCash",
-            "Bank Transfer"});
-            this.cmbPaymentMethod.Location = new System.Drawing.Point(140, 147);
-            this.cmbPaymentMethod.Name = "cmbPaymentMethod";
-            this.cmbPaymentMethod.Size = new System.Drawing.Size(165, 23);
-            this.cmbPaymentMethod.SelectedIndex = 0;
-
-            this.lblAmountReceived.AutoSize = true;
-            this.lblAmountReceived.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.lblAmountReceived.ForeColor = System.Drawing.Color.FromArgb(45, 55, 50);
-            this.lblAmountReceived.Location = new System.Drawing.Point(20, 185);
-            this.lblAmountReceived.Name = "lblAmountReceived";
-            this.lblAmountReceived.Text = "Amount Received:";
-
-            this.txtAmountReceived.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.txtAmountReceived.Location = new System.Drawing.Point(140, 182);
-            this.txtAmountReceived.Name = "txtAmountReceived";
-            this.txtAmountReceived.Size = new System.Drawing.Size(165, 23);
-            this.txtAmountReceived.TextAlign = System.Windows.Forms.HorizontalAlignment.Right;
-
-            this.lblReference.AutoSize = true;
-            this.lblReference.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.lblReference.ForeColor = System.Drawing.Color.FromArgb(45, 55, 50);
-            this.lblReference.Location = new System.Drawing.Point(20, 220);
-            this.lblReference.Name = "lblReference";
-            this.lblReference.Text = "Reference No.:";
-
-            this.txtReference.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.txtReference.Location = new System.Drawing.Point(140, 217);
-            this.txtReference.Name = "txtReference";
-            this.txtReference.Size = new System.Drawing.Size(165, 23);
-
-            this.grpPayment.Controls.Add(this.lblTotalCharges);
-            this.grpPayment.Controls.Add(this.txtTotalCharges);
-            this.grpPayment.Controls.Add(this.lblPaidToDate);
-            this.grpPayment.Controls.Add(this.txtPaidToDate);
-            this.grpPayment.Controls.Add(this.lblBalance);
-            this.grpPayment.Controls.Add(this.txtBalance);
-            this.grpPayment.Controls.Add(this.lblPaymentMethod);
-            this.grpPayment.Controls.Add(this.cmbPaymentMethod);
-            this.grpPayment.Controls.Add(this.lblAmountReceived);
-            this.grpPayment.Controls.Add(this.txtAmountReceived);
-            this.grpPayment.Controls.Add(this.lblReference);
-            this.grpPayment.Controls.Add(this.txtReference);
-
+            this.txtSearch.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.txtSearch.Location = new System.Drawing.Point(75, 27);
+            this.txtSearch.Name = "txtSearch";
+            this.txtSearch.Size = new System.Drawing.Size(300, 23);
+            this.txtSearch.TabIndex = 1;
+            this.txtSearch.TextChanged += new System.EventHandler(this.txtSearch_TextChanged);
             // 
-            // Save Receipt Button
+            // lblFilter
             // 
-            this.btnSaveReceipt.BackColor = System.Drawing.Color.FromArgb(235, 232, 224);
-            this.btnSaveReceipt.Enabled = false;
-            this.btnSaveReceipt.FlatAppearance.BorderSize = 0;
-            this.btnSaveReceipt.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnSaveReceipt.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
-            this.btnSaveReceipt.ForeColor = System.Drawing.Color.FromArgb(30, 57, 50);
-            this.btnSaveReceipt.Location = new System.Drawing.Point(410, 530);
-            this.btnSaveReceipt.Name = "btnSaveReceipt";
-            this.btnSaveReceipt.Size = new System.Drawing.Size(175, 40);
-            this.btnSaveReceipt.Text = "Save Receipt";
-            this.btnSaveReceipt.UseVisualStyleBackColor = false;
-            this.btnSaveReceipt.Click += new System.EventHandler(this.btnSaveReceipt_Click);
-
+            this.lblFilter.AutoSize = true;
+            this.lblFilter.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.lblFilter.ForeColor = System.Drawing.Color.FromArgb(45, 55, 50);
+            this.lblFilter.Location = new System.Drawing.Point(400, 30);
+            this.lblFilter.Name = "lblFilter";
+            this.lblFilter.TabIndex = 2;
+            this.lblFilter.Text = "Show:";
             // 
-            // Record Payment Button
+            // cmbFilter
+            // 
+            this.cmbFilter.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cmbFilter.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.cmbFilter.FormattingEnabled = true;
+            this.cmbFilter.Items.AddRange(new object[] {
+            "All",
+            "Reserved",
+            "Checked-In",
+            "Balance Due"});
+            this.cmbFilter.Location = new System.Drawing.Point(450, 27);
+            this.cmbFilter.Name = "cmbFilter";
+            this.cmbFilter.Size = new System.Drawing.Size(180, 23);
+            this.cmbFilter.TabIndex = 3;
+            this.cmbFilter.SelectedIndexChanged += new System.EventHandler(this.cmbFilter_SelectedIndexChanged);
+            // 
+            // btnRefresh
+            // 
+            this.btnRefresh.BackColor = System.Drawing.Color.FromArgb(0, 98, 65);
+            this.btnRefresh.FlatAppearance.BorderSize = 0;
+            this.btnRefresh.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnRefresh.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this.btnRefresh.ForeColor = System.Drawing.Color.White;
+            this.btnRefresh.Location = new System.Drawing.Point(650, 26);
+            this.btnRefresh.Name = "btnRefresh";
+            this.btnRefresh.Size = new System.Drawing.Size(90, 27);
+            this.btnRefresh.TabIndex = 4;
+            this.btnRefresh.Text = "Refresh";
+            this.btnRefresh.UseVisualStyleBackColor = false;
+            this.btnRefresh.Click += new System.EventHandler(this.btnRefresh_Click);
+            // 
+            // dgvBills
+            // 
+            this.dgvBills.AllowUserToAddRows = false;
+            this.dgvBills.AllowUserToDeleteRows = false;
+            this.dgvBills.AllowUserToResizeRows = false;
+            this.dgvBills.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
+            this.dgvBills.BackgroundColor = System.Drawing.Color.White;
+            this.dgvBills.BorderStyle = System.Windows.Forms.BorderStyle.None;
+            this.dgvBills.ColumnHeadersBorderStyle = System.Windows.Forms.DataGridViewHeaderBorderStyle.None;
+            this.dgvBills.ColumnHeadersHeight = 28;
+            this.dgvBills.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
+            this.dgvBills.ColumnHeadersDefaultCellStyle.BackColor = System.Drawing.Color.FromArgb(30, 57, 50);
+            this.dgvBills.ColumnHeadersDefaultCellStyle.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this.dgvBills.ColumnHeadersDefaultCellStyle.ForeColor = System.Drawing.Color.White;
+            this.dgvBills.DefaultCellStyle.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.dgvBills.DefaultCellStyle.SelectionBackColor = System.Drawing.Color.FromArgb(0, 98, 65);
+            this.dgvBills.DefaultCellStyle.SelectionForeColor = System.Drawing.Color.White;
+            this.dgvBills.EnableHeadersVisualStyles = false;
+            this.dgvBills.Location = new System.Drawing.Point(15, 62);
+            this.dgvBills.MultiSelect = false;
+            this.dgvBills.Name = "dgvBills";
+            this.dgvBills.ReadOnly = true;
+            this.dgvBills.RowHeadersVisible = false;
+            this.dgvBills.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
+            this.dgvBills.Size = new System.Drawing.Size(830, 300);
+            this.dgvBills.TabIndex = 5;
+            this.dgvBills.CellDoubleClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvBills_CellDoubleClick);
+            this.dgvBills.SelectionChanged += new System.EventHandler(this.dgvBills_SelectionChanged);
+            // 
+            // lblCount
+            // 
+            this.lblCount.AutoSize = true;
+            this.lblCount.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.lblCount.ForeColor = System.Drawing.Color.FromArgb(45, 55, 50);
+            this.lblCount.Location = new System.Drawing.Point(20, 372);
+            this.lblCount.Name = "lblCount";
+            this.lblCount.TabIndex = 6;
+            this.lblCount.Text = "Loading...";
+            // 
+            // btnRecordPayment
             // 
             this.btnRecordPayment.BackColor = System.Drawing.Color.FromArgb(0, 98, 65);
             this.btnRecordPayment.Enabled = false;
@@ -315,47 +189,27 @@
             this.btnRecordPayment.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnRecordPayment.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
             this.btnRecordPayment.ForeColor = System.Drawing.Color.White;
-            this.btnRecordPayment.Location = new System.Drawing.Point(600, 530);
+            this.btnRecordPayment.Location = new System.Drawing.Point(670, 530);
             this.btnRecordPayment.Name = "btnRecordPayment";
-            this.btnRecordPayment.Size = new System.Drawing.Size(170, 40);
+            this.btnRecordPayment.Size = new System.Drawing.Size(190, 40);
+            this.btnRecordPayment.TabIndex = 3;
             this.btnRecordPayment.Text = "Record Payment";
             this.btnRecordPayment.UseVisualStyleBackColor = false;
             this.btnRecordPayment.Click += new System.EventHandler(this.btnRecordPayment_Click);
-
             // 
-            // Clear Button
+            // ucBilling
             // 
-            this.btnClear.BackColor = System.Drawing.Color.FromArgb(235, 232, 224);
-            this.btnClear.FlatAppearance.BorderSize = 0;
-            this.btnClear.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnClear.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
-            this.btnClear.ForeColor = System.Drawing.Color.FromArgb(30, 57, 50);
-            this.btnClear.Location = new System.Drawing.Point(785, 530);
-            this.btnClear.Name = "btnClear";
-            this.btnClear.Size = new System.Drawing.Size(95, 40);
-            this.btnClear.Text = "Clear";
-            this.btnClear.UseVisualStyleBackColor = false;
-            this.btnClear.Click += new System.EventHandler(this.btnClear_Click);
-
-            // 
-            // Add controls to UserControl
-            // 
+            this.BackColor = System.Drawing.Color.FromArgb(247, 245, 240);
             this.Controls.Add(this.pnlHeader);
-            this.Controls.Add(this.grpSearch);
-            this.Controls.Add(this.grpFolio);
-            this.Controls.Add(this.grpPayment);
-            this.Controls.Add(this.btnSaveReceipt);
+            this.Controls.Add(this.grpBills);
             this.Controls.Add(this.btnRecordPayment);
-            this.Controls.Add(this.btnClear);
-
+            this.Name = "ucBilling";
+            this.Size = new System.Drawing.Size(900, 600);
             this.pnlHeader.ResumeLayout(false);
             this.pnlHeader.PerformLayout();
-            this.grpSearch.ResumeLayout(false);
-            this.grpSearch.PerformLayout();
-            this.grpFolio.ResumeLayout(false);
-            this.grpFolio.PerformLayout();
-            this.grpPayment.ResumeLayout(false);
-            this.grpPayment.PerformLayout();
+            this.grpBills.ResumeLayout(false);
+            this.grpBills.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.dgvBills)).EndInit();
             this.ResumeLayout(false);
         }
 
@@ -365,31 +219,15 @@
         private System.Windows.Forms.Label lblTitle;
         private System.Windows.Forms.Label lblSubtitle;
 
-        private System.Windows.Forms.GroupBox grpSearch;
-        private System.Windows.Forms.Label lblReservationNo;
-        private System.Windows.Forms.TextBox txtReservationNo;
-        private System.Windows.Forms.Button btnSearch;
+        private System.Windows.Forms.GroupBox grpBills;
+        private System.Windows.Forms.Label lblSearch;
+        private System.Windows.Forms.TextBox txtSearch;
+        private System.Windows.Forms.Label lblFilter;
+        private System.Windows.Forms.ComboBox cmbFilter;
+        private System.Windows.Forms.Button btnRefresh;
+        private System.Windows.Forms.DataGridView dgvBills;
+        private System.Windows.Forms.Label lblCount;
 
-        private System.Windows.Forms.GroupBox grpFolio;
-        private System.Windows.Forms.Label lblFolioInfo;
-        private System.Windows.Forms.DataGridView dgvFolio;
-
-        private System.Windows.Forms.GroupBox grpPayment;
-        private System.Windows.Forms.Label lblTotalCharges;
-        private System.Windows.Forms.TextBox txtTotalCharges;
-        private System.Windows.Forms.Label lblPaidToDate;
-        private System.Windows.Forms.TextBox txtPaidToDate;
-        private System.Windows.Forms.Label lblBalance;
-        private System.Windows.Forms.TextBox txtBalance;
-        private System.Windows.Forms.Label lblPaymentMethod;
-        private System.Windows.Forms.ComboBox cmbPaymentMethod;
-        private System.Windows.Forms.Label lblAmountReceived;
-        private System.Windows.Forms.TextBox txtAmountReceived;
-        private System.Windows.Forms.Label lblReference;
-        private System.Windows.Forms.TextBox txtReference;
-
-        private System.Windows.Forms.Button btnSaveReceipt;
         private System.Windows.Forms.Button btnRecordPayment;
-        private System.Windows.Forms.Button btnClear;
     }
 }

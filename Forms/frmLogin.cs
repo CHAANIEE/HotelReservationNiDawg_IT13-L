@@ -320,5 +320,17 @@ namespace hotelReservation.Forms
                 MessageBox.Show(this, message, "Initial Administrator Setup", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
+
+        private void checkBox1_CheckedChanged(object sender, EventArgs e)
+        {
+            if (checkBox1.Checked)
+            {
+                txtPassword.UseSystemPasswordChar = false; // Show password
+            }
+            else
+            {
+                txtPassword.UseSystemPasswordChar = true; // Hide password
+            }
+        }
     }
 }

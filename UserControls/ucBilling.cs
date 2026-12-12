@@ -1,347 +1,340 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Data;
-using System.Drawing;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Forms;
-using MySql.Data.MySqlClient;
 using hotelReservation.Data;
+using hotelReservation.Forms;
 using hotelReservation.Helpers;
 
 namespace hotelReservation.UserControls
 {
     public partial class ucBilling : UserControl
     {
-        private class FolioLine
-        {
-            public DateTime Date { get; set; }
-            public string Description { get; set; }
-            public decimal Amount { get; set; } // Positive = charge, negative = payment
-        }
+        // Choices in the Show dropdown. The designer uses the same text.
+        private const string FilterAll = "All";
+        private const string FilterReserved = "Reserved";
+        private const string FilterCheckedIn = "Checked-In";
+        private const string FilterBalanceDue = "Balance Due";
 
-        private class Folio
+        // One reservation's bill as shown in the list
+        private class GuestBill
         {
-            public string ReservationNo { get; set; }
+            public int ReservationId { get; set; }
+            public string BookingRef { get; set; }
             public string GuestName { get; set; }
-            public string RoomNo { get; set; }
-            public string RoomType { get; set; }
-            public List<FolioLine> Lines { get; set; }
+            public string RoomNumbers { get; set; }   // Null when no room is assigned
+            public string Status { get; set; }        // Database value: Confirmed or CheckedIn
+            public DateTime CheckIn { get; set; }
+            public DateTime CheckOut { get; set; }
+            public decimal FullPrice { get; set; }    // Room charges for the booked stay plus extra charges
+            public decimal Paid { get; set; }
+            public decimal Balance { get; set; }      // Still owed. Never below zero.
+
+            public bool HasRoom { get { return !string.IsNullOrEmpty(RoomNumbers); } }
+            public bool HasBalance { get { return Balance > 0m; } }
+            public bool IsReserved { get { return Status == "Confirmed"; } }
         }
 
-        private Folio _folio;
+        // Every reserved or checked-in guest. The grid shows the part that matches the filters.
+        private readonly List<GuestBill> _bills = new List<GuestBill>();
 
         public ucBilling()
         {
             InitializeComponent();
-
             SetupGrid();
-            RefreshFolio();
+
+            // Shows all guests. Changing the dropdown fills the list through its event handler.
+            cmbFilter.SelectedIndex = 0;
         }
 
-        private void btnSearch_Click(object sender, EventArgs e)
+        protected override void OnVisibleChanged(EventArgs e)
         {
-            if (string.IsNullOrWhiteSpace(txtReservationNo.Text))
-            {
-                MessageBox.Show(
-                    "Please enter a reservation number.",
-                    "Missing Information",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning
-                );
-                return;
-            }
+            base.OnVisibleChanged(e);
 
-            Folio folio = FindFolio(txtReservationNo.Text.Trim());
+            // Reload each time the page is opened, so new bookings and payments appear
+            if (Visible && !DesignMode)
+                LoadBills();
+        }
 
-            if (folio == null)
-            {
-                MessageBox.Show(
-                    "No folio was found for that reservation number.",
-                    "Not Found",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information
-                );
-                ClearFolio();
-                return;
-            }
+        private void btnRefresh_Click(object sender, EventArgs e)
+        {
+            LoadBills();
+        }
 
-            ShowFolio(folio);
+        private void txtSearch_TextChanged(object sender, EventArgs e)
+        {
+            ShowBills();
+        }
+
+        private void cmbFilter_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            ShowBills();
+        }
+
+        private void dgvBills_SelectionChanged(object sender, EventArgs e)
+        {
+            UpdateButtons();
+        }
+
+        private void dgvBills_CellDoubleClick(object sender, DataGridViewCellEventArgs e)
+        {
+            // Ignore double-clicks on the column headers
+            if (e.RowIndex >= 0)
+                OpenPayment();
         }
 
         private void btnRecordPayment_Click(object sender, EventArgs e)
         {
-            if (_folio == null)
+            OpenPayment();
+        }
+
+        // Opens the payment window for the selected guest. Payments can be taken at any time,
+        // before arrival, during the stay, or before the check-out date.
+        private void OpenPayment()
+        {
+            GuestBill bill = SelectedBill;
+
+            if (bill == null)
             {
-                MessageBox.Show(
-                    "Please search for a folio first.",
-                    "Missing Information",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning
-                );
+                Warn("Select a guest first.");
                 return;
             }
 
-            decimal amount;
-            if (!decimal.TryParse(txtAmountReceived.Text.Trim(), out amount) || amount <= 0)
+            if (!bill.HasRoom)
             {
-                MessageBox.Show(
-                    "Please enter a valid amount received.",
-                    "Invalid Amount",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning
-                );
-                txtAmountReceived.Focus();
+                Warn("Assign a room to this reservation before recording a payment. Edit the reservation first.");
                 return;
             }
 
-            decimal balance = GetBalance();
-            if (amount > balance)
+            using (var form = new frmPayment(bill.BookingRef))
             {
-                MessageBox.Show(
-                    "The amount received is more than the balance due of " + FormatPeso(balance) + ".",
-                    "Amount Too High",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning
-                );
-                txtAmountReceived.Focus();
-                return;
+                form.ShowDialog(this);
+
+                // Reload so the new payment shows in the list
+                if (form.PaymentRecorded)
+                    LoadBills();
             }
+        }
 
-            if (cmbPaymentMethod.SelectedItem == null || Session.CurrentUser == null)
-            {
-                MessageBox.Show("Select a payment method and sign in again before recording a payment.", "Missing Information", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
+        // Reads every reserved and checked-in guest, works out the full price and balance, then rebuilds the list
+        private void LoadBills()
+        {
+            _bills.Clear();
 
-            string method = cmbPaymentMethod.SelectedItem.ToString();
-            string reference = txtReference.Text.Trim();
-
-            if (method != "Cash" && reference.Length == 0)
-            {
-                MessageBox.Show(
-                    "Please enter a reference number for " + method + " payments.",
-                    "Missing Information",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning
-                );
-                txtReference.Focus();
-                return;
-            }
-
-            string description = "Payment - " + method;
-            if (reference.Length > 0)
-                description += " (Ref: " + reference + ")";
-
-            string paymentType = amount >= balance ? "Full" : "Partial";
             try
             {
-                if (DbHelper.Execute("INSERT INTO payments (reservation_id,amount,method,payment_type,amount_tendered,change_given,reference_no,received_by) SELECT reservation_id,@amount,@method,@type,@tender,@change,@reference,@user FROM reservations WHERE booking_ref=@ref", new MySqlParameter("@amount", amount), new MySqlParameter("@method", method), new MySqlParameter("@type", paymentType), new MySqlParameter("@tender", amount), new MySqlParameter("@change", 0m), new MySqlParameter("@reference", string.IsNullOrEmpty(reference) ? (object)DBNull.Value : reference), new MySqlParameter("@user", Session.CurrentUser.UserId), new MySqlParameter("@ref", _folio.ReservationNo)) != 1)
-                    throw new InvalidOperationException("The reservation no longer exists.");
+                DataTable stays = DbHelper.GetTable(
+                    "SELECT r.reservation_id, r.booking_ref, r.status, g.full_name, r.check_in_date, r.check_out_date, " +
+                    "GROUP_CONCAT(DISTINCT rm.room_number ORDER BY rm.room_number SEPARATOR ', ') AS room_numbers, " +
+                    "COALESCE(SUM(rr.weekday_rate), 0) AS weekday_rate, " +
+                    "COALESCE(SUM(rr.weekend_rate), 0) AS weekend_rate " +
+                    "FROM reservations r " +
+                    "JOIN guests g ON g.guest_id = r.guest_id " +
+                    "LEFT JOIN reservation_rooms rr ON rr.reservation_id = r.reservation_id " +
+                    "LEFT JOIN rooms rm ON rm.room_id = rr.room_id " +
+                    "WHERE r.status IN ('Confirmed', 'CheckedIn') " +
+                    "GROUP BY r.reservation_id, r.booking_ref, r.status, g.full_name, r.check_in_date, r.check_out_date " +
+                    "ORDER BY r.check_in_date, g.full_name");
+
+                // Totals are read once for all reservations, not once per row
+                Dictionary<int, decimal> extras = TotalsByReservation(
+                    "SELECT reservation_id, COALESCE(SUM(amount), 0) AS total FROM charges GROUP BY reservation_id");
+                Dictionary<int, decimal> payments = TotalsByReservation(
+                    "SELECT reservation_id, COALESCE(SUM(amount), 0) AS total FROM payments GROUP BY reservation_id");
+
+                foreach (DataRow row in stays.Rows)
+                {
+                    int reservationId = Convert.ToInt32(row["reservation_id"]);
+
+                    // Same bill rules as the check-out and payment windows
+                    StayBill bill = StayBill.Calculate(
+                        Convert.ToDateTime(row["check_in_date"]),
+                        Convert.ToDateTime(row["check_out_date"]),
+                        Convert.ToDecimal(row["weekday_rate"]),
+                        Convert.ToDecimal(row["weekend_rate"]),
+                        ValueOrZero(extras, reservationId),
+                        ValueOrZero(payments, reservationId));
+
+                    _bills.Add(new GuestBill
+                    {
+                        ReservationId = reservationId,
+                        BookingRef = row["booking_ref"].ToString(),
+                        GuestName = row["full_name"].ToString(),
+                        RoomNumbers = row["room_numbers"] == DBNull.Value ? null : row["room_numbers"].ToString(),
+                        Status = row["status"].ToString(),
+                        CheckIn = Convert.ToDateTime(row["check_in_date"]),
+                        CheckOut = Convert.ToDateTime(row["check_out_date"]),
+                        FullPrice = bill.TotalCharges,
+                        Paid = bill.Paid,
+                        Balance = bill.Balance
+                    });
+                }
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Payment could not be recorded. " + ex.Message, "Database Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return;
+                MessageBox.Show("Could not load billing. " + ex.Message, "Database Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
-            _folio.Lines.Add(new FolioLine
-            {
-                Date = DateTime.Now,
-                Description = description,
-                Amount = -amount
-            });
 
-            txtAmountReceived.Clear();
-            txtReference.Clear();
-            RefreshFolio();
-
-            MessageBox.Show(
-                "Payment recorded successfully.",
-                "Payment Recorded",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Information
-            );
+            ShowBills();
         }
 
-        private void btnSaveReceipt_Click(object sender, EventArgs e)
+        // Rebuilds the grid using the Show filter and the search text
+        private void ShowBills()
         {
-            if (_folio == null)
+            // Keep the same guest selected if still listed
+            int? selectedId = SelectedReservationId;
+
+            string filter = cmbFilter.SelectedItem as string ?? FilterAll;
+            string search = txtSearch.Text.Trim();
+
+            dgvBills.Rows.Clear();
+
+            int shown = 0;
+            decimal shownBalance = 0m;
+
+            foreach (GuestBill bill in _bills)
             {
-                MessageBox.Show(
-                    "Please search for a folio first.",
-                    "Missing Information",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning
-                );
-                return;
+                if (!MatchesFilter(bill, filter, search))
+                    continue;
+
+                int index = dgvBills.Rows.Add(
+                    bill.BookingRef,
+                    bill.GuestName,
+                    bill.HasRoom ? bill.RoomNumbers : "None",
+                    bill.IsReserved ? "Reserved" : "Checked-In",
+                    bill.CheckIn.ToString("MMM dd, yyyy"),
+                    bill.CheckOut.ToString("MMM dd, yyyy"),
+                    bill.HasRoom ? FolioService.Peso(bill.FullPrice) : "Assign a room",
+                    FolioService.Peso(bill.Paid),
+                    bill.HasRoom ? FolioService.Peso(bill.Balance) : "-");
+
+                dgvBills.Rows[index].Tag = bill;
+                shown++;
+                shownBalance += bill.Balance;
             }
 
-            using (SaveFileDialog dialog = new SaveFileDialog())
+            if (selectedId.HasValue)
             {
-                dialog.Filter = "Text files (*.txt)|*.txt";
-                dialog.FileName = "Receipt_" + _folio.ReservationNo + ".txt";
+                foreach (DataGridViewRow row in dgvBills.Rows)
+                {
+                    GuestBill bill = row.Tag as GuestBill;
 
-                if (dialog.ShowDialog() != DialogResult.OK)
-                    return;
-
-                System.IO.File.WriteAllText(dialog.FileName, BuildReceiptText());
+                    if (bill != null && bill.ReservationId == selectedId.Value)
+                    {
+                        row.Selected = true;
+                        break;
+                    }
+                }
             }
 
-            MessageBox.Show(
-                "Receipt saved.",
-                "Save Receipt",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Information
-            );
+            if (_bills.Count == 0)
+                lblCount.Text = "No reserved or checked-in guests right now. New reservations appear here once they are saved.";
+            else
+                lblCount.Text = "Showing " + shown + " of " + _bills.Count + " guest(s)   |   Balance due: " +
+                                FolioService.Peso(shownBalance);
+
+            UpdateButtons();
         }
 
-        private void btnClear_Click(object sender, EventArgs e)
+        private void UpdateButtons()
         {
-            txtReservationNo.Clear();
-            ClearFolio();
-            txtReservationNo.Focus();
+            btnRecordPayment.Enabled = SelectedBill != null;
+        }
+
+        private GuestBill SelectedBill
+        {
+            get
+            {
+                if (dgvBills.SelectedRows.Count == 0)
+                    return null;
+
+                return dgvBills.SelectedRows[0].Tag as GuestBill;
+            }
+        }
+
+        private int? SelectedReservationId
+        {
+            get
+            {
+                GuestBill bill = SelectedBill;
+                return bill == null ? (int?)null : bill.ReservationId;
+            }
         }
 
         private void SetupGrid()
         {
-            dgvFolio.Columns.Clear();
-            dgvFolio.Columns.Add("Date", "Date");
-            dgvFolio.Columns.Add("Description", "Description");
-            dgvFolio.Columns.Add("Amount", "Amount");
+            // Keeps each header on one line, so "Booking Ref" does not wrap
+            dgvBills.ColumnHeadersDefaultCellStyle.WrapMode = DataGridViewTriState.False;
 
-            dgvFolio.Columns["Date"].FillWeight = 34;
-            dgvFolio.Columns["Description"].FillWeight = 40;
-            dgvFolio.Columns["Amount"].FillWeight = 26;
-            dgvFolio.Columns["Amount"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+            AddColumn("Booking Ref", 120, false);
+            AddColumn("Guest", 170, false);
+            AddColumn("Room", 80, false);
+            AddColumn("Status", 110, false);
+            AddColumn("Check-In", 100, false);
+            AddColumn("Check-Out", 100, false);
+            AddColumn("Full Price", 110, true);
+            AddColumn("Paid", 100, true);
+            AddColumn("Balance Due", 110, true);
         }
 
-        private Folio FindFolio(string reservationNo)
+        private void AddColumn(string header, int fillWeight, bool alignRight)
         {
-            DataTable table = DbHelper.GetTable("SELECT r.booking_ref,g.full_name,rm.room_number,rt.type_name,r.check_in_date,r.check_out_date,IFNULL(rrm.weekday_rate,0) weekday_rate,IFNULL(rrm.weekend_rate,0) weekend_rate FROM reservations r JOIN guests g ON g.guest_id=r.guest_id JOIN reservation_rooms rrm ON rrm.reservation_id=r.reservation_id JOIN rooms rm ON rm.room_id=rrm.room_id JOIN room_types rt ON rt.room_type_id=rm.room_type_id WHERE r.booking_ref=@ref LIMIT 1", new MySqlParameter("@ref", reservationNo));
-            if (table.Rows.Count == 0) return null;
-            DataRow row = table.Rows[0];
-            Folio folio = new Folio { ReservationNo=row["booking_ref"].ToString(), GuestName=row["full_name"].ToString(), RoomNo=row["room_number"].ToString(), RoomType=row["type_name"].ToString(), Lines=new List<FolioLine>() };
-            int nights = Math.Max(1, (Convert.ToDateTime(row["check_out_date"]) - Convert.ToDateTime(row["check_in_date"])).Days);
-            decimal weekdayRate = Convert.ToDecimal(row["weekday_rate"]);
-            decimal weekendRate = Convert.ToDecimal(row["weekend_rate"]);
-            DateTime checkIn = Convert.ToDateTime(row["check_in_date"]);
-            for (int i = 0; i < nights; i++)
+            int index = dgvBills.Columns.Add("col" + dgvBills.Columns.Count, header);
+            dgvBills.Columns[index].FillWeight = fillWeight;
+            dgvBills.Columns[index].SortMode = DataGridViewColumnSortMode.NotSortable;
+
+            if (alignRight)
             {
-                DateTime night = checkIn.AddDays(i);
-                decimal nightRate = night.DayOfWeek == DayOfWeek.Saturday || night.DayOfWeek == DayOfWeek.Sunday ? weekendRate : weekdayRate;
-                folio.Lines.Add(new FolioLine { Date = night, Description = "Room charge - Night " + (i + 1), Amount = nightRate });
+                dgvBills.Columns[index].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+                dgvBills.Columns[index].HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleRight;
             }
-            DataTable charges = DbHelper.GetTable("SELECT c.description,c.amount,c.charged_at FROM charges c JOIN reservations r ON r.reservation_id=c.reservation_id WHERE r.booking_ref=@ref UNION ALL SELECT CONCAT('Payment - ',p.method),-p.amount,p.paid_at FROM payments p JOIN reservations r ON r.reservation_id=p.reservation_id WHERE r.booking_ref=@ref", new MySqlParameter("@ref", reservationNo));
-            foreach (DataRow charge in charges.Rows) folio.Lines.Add(new FolioLine { Date=Convert.ToDateTime(charge[2]), Description=charge[0].ToString(), Amount=Convert.ToDecimal(charge[1]) });
-            return folio;
         }
 
-        private void ShowFolio(Folio folio)
+        private static bool MatchesFilter(GuestBill bill, string filter, string search)
         {
-            _folio = folio;
-            txtAmountReceived.Clear();
-            txtReference.Clear();
-            cmbPaymentMethod.SelectedIndex = 0;
-            RefreshFolio();
+            if (filter == FilterReserved && !bill.IsReserved)
+                return false;
+
+            if (filter == FilterCheckedIn && bill.IsReserved)
+                return false;
+
+            if (filter == FilterBalanceDue && !bill.HasBalance)
+                return false;
+
+            if (search.Length == 0)
+                return true;
+
+            return Contains(bill.BookingRef, search)
+                || Contains(bill.GuestName, search)
+                || Contains(bill.RoomNumbers, search);
         }
 
-        private void ClearFolio()
+        private static bool Contains(string text, string search)
         {
-            _folio = null;
-            txtAmountReceived.Clear();
-            txtReference.Clear();
-            cmbPaymentMethod.SelectedIndex = 0;
-            RefreshFolio();
+            return text != null && text.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
-        private void RefreshFolio()
+        private static Dictionary<int, decimal> TotalsByReservation(string sql)
         {
-            dgvFolio.Rows.Clear();
+            var totals = new Dictionary<int, decimal>();
+            DataTable table = DbHelper.GetTable(sql);
 
-            if (_folio == null)
-            {
-                lblFolioInfo.Text = "No folio selected";
-                txtTotalCharges.Text = FormatPeso(0m);
-                txtPaidToDate.Text = FormatPeso(0m);
-                txtBalance.Text = FormatPeso(0m);
-                btnRecordPayment.Enabled = false;
-                btnSaveReceipt.Enabled = false;
-                return;
-            }
+            foreach (DataRow row in table.Rows)
+                totals[Convert.ToInt32(row["reservation_id"])] = Convert.ToDecimal(row["total"]);
 
-            lblFolioInfo.Text = _folio.GuestName + "  |  Room " + _folio.RoomNo + " (" + _folio.RoomType + ")";
-
-            foreach (FolioLine line in OrderedLines())
-            {
-                dgvFolio.Rows.Add(
-                    line.Date.ToString("MMM dd, yyyy h:mm tt"),
-                    line.Description,
-                    FormatPeso(line.Amount)
-                );
-            }
-
-            txtTotalCharges.Text = FormatPeso(GetTotalCharges());
-            txtPaidToDate.Text = FormatPeso(GetPaidToDate());
-            txtBalance.Text = FormatPeso(GetBalance());
-
-            btnRecordPayment.Enabled = GetBalance() > 0m;
-            btnSaveReceipt.Enabled = true;
+            return totals;
         }
 
-        private IEnumerable<FolioLine> OrderedLines()
+        private static decimal ValueOrZero(Dictionary<int, decimal> totals, int reservationId)
         {
-            return _folio.Lines.OrderBy(l => l.Date);
+            decimal value;
+            return totals.TryGetValue(reservationId, out value) ? value : 0m;
         }
 
-        private decimal GetTotalCharges()
+        private static void Warn(string message)
         {
-            if (_folio == null) return 0m;
-            return _folio.Lines.Where(l => l.Amount > 0).Sum(l => l.Amount);
-        }
-
-        private decimal GetPaidToDate()
-        {
-            if (_folio == null) return 0m;
-            return -_folio.Lines.Where(l => l.Amount < 0).Sum(l => l.Amount);
-        }
-
-        private decimal GetBalance()
-        {
-            return GetTotalCharges() - GetPaidToDate();
-        }
-
-        private string BuildReceiptText()
-        {
-            StringBuilder sb = new StringBuilder();
-
-            sb.AppendLine("LUMINA HOTEL");
-            sb.AppendLine("Billing Statement");
-            sb.AppendLine("--------------------------------------------");
-            sb.AppendLine("Reservation No.: " + _folio.ReservationNo);
-            sb.AppendLine("Guest: " + _folio.GuestName);
-            sb.AppendLine("Room: " + _folio.RoomNo + " (" + _folio.RoomType + ")");
-            sb.AppendLine("Printed: " + DateTime.Now.ToString("MMM dd, yyyy h:mm tt"));
-            sb.AppendLine("--------------------------------------------");
-
-            foreach (FolioLine line in OrderedLines())
-            {
-                sb.AppendLine(line.Date.ToString("MMM dd, yyyy") + "  " + line.Description + "  " + FormatPeso(line.Amount));
-            }
-
-            sb.AppendLine("--------------------------------------------");
-            sb.AppendLine("Total Charges: " + FormatPeso(GetTotalCharges()));
-            sb.AppendLine("Paid to Date:  " + FormatPeso(GetPaidToDate()));
-            sb.AppendLine("Balance Due:   " + FormatPeso(GetBalance()));
-
-            return sb.ToString();
-        }
-
-        private string FormatPeso(decimal amount)
-        {
-            string sign = amount < 0 ? "-" : "";
-            return sign + "\u20B1" + Math.Abs(amount).ToString("N2");
+            MessageBox.Show(message, "Billing", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
 }
