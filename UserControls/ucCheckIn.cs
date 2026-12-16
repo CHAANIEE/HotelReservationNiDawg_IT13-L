@@ -40,11 +40,48 @@ namespace hotelReservation.UserControls
             InitializeComponent();
             SetupGrid();
 
+            // The list refreshes itself, so the manual button is not needed
+            btnRefresh.Visible = false;
+
             // Double-clicking a row opens its details
             dgvArrivals.CellDoubleClick += dgvArrivals_CellDoubleClick;
 
             // Shows all arrivals. Changing the dropdown fills the list through its event handler.
             cmbFilter.SelectedIndex = 0;
+        }
+
+        // Reloads the list. The main form can call this when it switches to this page.
+        public void RefreshData()
+        {
+            LoadArrivals();
+        }
+
+        // Loads the list the first time the page appears
+        protected override void OnLoad(EventArgs e)
+        {
+            base.OnLoad(e);
+
+            if (!DesignMode)
+                RefreshData();
+        }
+
+        protected override void OnParentChanged(EventArgs e)
+        {
+            base.OnParentChanged(e);
+
+            if (Parent != null)
+            {
+                Parent.Layout -= Parent_Layout;
+                Parent.Layout += Parent_Layout;
+            }
+        }
+
+        // Reloads when the main form calls BringToFront on this page
+        private void Parent_Layout(object sender, LayoutEventArgs e)
+        {
+            if (e.AffectedControl == this && e.AffectedProperty == "ChildIndex"
+                && Parent.Controls.GetChildIndex(this) == 0 && Visible && !DesignMode)
+                RefreshData();
         }
 
         protected override void OnVisibleChanged(EventArgs e)
@@ -53,12 +90,13 @@ namespace hotelReservation.UserControls
 
             // Reload each time the page is opened, so new bookings and check-ins appear
             if (Visible && !DesignMode)
-                LoadArrivals();
+                RefreshData();
         }
 
+        // Kept because the designer file still refers to it
         private void btnRefresh_Click(object sender, EventArgs e)
         {
-            LoadArrivals();
+            RefreshData();
         }
 
         private void txtSearch_TextChanged(object sender, EventArgs e)
@@ -93,7 +131,7 @@ namespace hotelReservation.UserControls
         }
 
         // Opens the details form for the selected reservation. The form does the check-in,
-        // so the list reloads only when a check-in was saved.
+        // and the list refreshes whenever the form closes.
         private void OpenDetails()
         {
             Arrival arrival = SelectedArrival;
@@ -104,16 +142,20 @@ namespace hotelReservation.UserControls
                 return;
             }
 
+            bool checkedIn;
+
             using (var form = new frmConfirmcheckin(arrival.ReservationId))
             {
-                if (form.ShowDialog(this) != DialogResult.OK)
-                    return;
+                checkedIn = form.ShowDialog(this) == DialogResult.OK;
             }
 
-            LoadArrivals();
+            RefreshData();
 
-            MessageBox.Show(arrival.GuestName + " has been checked in.", "Check-In",
-                MessageBoxButtons.OK, MessageBoxIcon.Information);
+            if (checkedIn)
+            {
+                MessageBox.Show(arrival.GuestName + " has been checked in.", "Check-In",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
         }
 
         // Reads all arrivals and checked-in guests from the database, then rebuilds the list

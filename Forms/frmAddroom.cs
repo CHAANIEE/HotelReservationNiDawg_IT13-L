@@ -40,6 +40,11 @@ namespace hotelReservation.Forms
     // Shared by frmAddroom and frmSaveroom. Keep it below the form class so the Designer still works.
     internal class RoomEditor
     {
+        private static readonly Color HeaderGreen = Color.FromArgb(30, 57, 50);
+        private static readonly Color ButtonGreen = Color.FromArgb(0, 98, 65);
+        private static readonly Color Cream = Color.FromArgb(247, 245, 240);
+        private static readonly Color Beige = Color.FromArgb(235, 232, 224);
+
         public readonly TextBox RoomNo = new TextBox();
         public readonly ComboBox RoomType = NewCombo();
         public readonly ComboBox ViewType = NewCombo();
@@ -50,44 +55,80 @@ namespace hotelReservation.Forms
 
         public RoomEditor(Form form, string title, string saveText, EventHandler onSave)
         {
-            var layout = new TableLayoutPanel
+            bool isNew = form is frmAddroom;
+
+            form.SuspendLayout();
+            form.AutoScaleMode = AutoScaleMode.Dpi;
+            form.AutoScaleDimensions = new SizeF(96F, 96F);
+            form.Font = new Font("Segoe UI", 9F);
+            form.BackColor = Cream;
+            form.ClientSize = new Size(480, 483);
+
+            // Header
+            var header = new Panel { Location = new Point(0, 0), Size = new Size(480, 70), BackColor = HeaderGreen };
+            header.Controls.Add(new Label
             {
-                Dock = DockStyle.Fill,
-                Padding = new Padding(16),
-                ColumnCount = 2,
-                RowCount = 9
+                Text = title,
+                AutoSize = true,
+                Location = new Point(21, 9),
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI", 16F, FontStyle.Bold)
+            });
+            header.Controls.Add(new Label
+            {
+                Text = isNew ? "Register a room and set its nightly rate" : "Update this room's details and nightly rate",
+                AutoSize = true,
+                Location = new Point(23, 43),
+                ForeColor = Color.FromArgb(220, 230, 225)
+            });
+
+            // Card
+            var card = new GroupBox
+            {
+                Text = isNew ? "New Room" : "Room Details",
+                Location = new Point(20, 86),
+                Size = new Size(440, 325),
+                BackColor = Color.White,
+                Font = new Font("Segoe UI", 11F, FontStyle.Bold)
             };
-            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 120));
-            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
 
-            AddRow(layout, 0, "Room Number", RoomNo);
-            AddRow(layout, 1, "Room Type", RoomType);
-            AddRow(layout, 2, "View Type", ViewType);
-            AddRow(layout, 3, "Floor", Floor);
-            AddRow(layout, 4, "Bed Type", BedType);
-            AddRow(layout, 5, "Status", Status);
-            AddRow(layout, 6, "Rate per Night", Rate);
+            AddRow(card, 0, "Room Number:", RoomNo);
+            AddRow(card, 1, "Room Type:", RoomType);
+            AddRow(card, 2, "View Type:", ViewType);
+            AddRow(card, 3, "Floor:", Floor);
+            AddRow(card, 4, "Bed Type:", BedType);
+            AddRow(card, 5, "Status:", Status);
+            AddRow(card, 6, "Rate per Night:", Rate);
 
-            var btnSave = new Button { Text = saveText, Width = 110, Height = 32 };
-            var btnCancel = new Button { Text = "Cancel", Width = 90, Height = 32, DialogResult = DialogResult.Cancel };
+            card.Controls.Add(new Label
+            {
+                Text = "Room number and rate are required.\nThe rate applies to all rooms of the selected type.",
+                Location = new Point(20, 276),
+                Size = new Size(400, 38),
+                ForeColor = Color.DimGray,
+                Font = new Font("Segoe UI", 9F)
+            });
+
+            // Buttons
+            var btnCancel = NewButton("Cancel", new Point(218, 427), 100, Beige, Color.FromArgb(40, 40, 40));
+            btnCancel.DialogResult = DialogResult.Cancel;
+            var btnSave = NewButton(saveText, new Point(330, 427), 130, ButtonGreen, Color.White);
             btnSave.Click += onSave;
 
-            var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft };
-            buttons.Controls.Add(btnCancel);
-            buttons.Controls.Add(btnSave);
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 50));
-            layout.Controls.Add(buttons, 0, 7);
-            layout.SetColumnSpan(buttons, 2);
+            // Added in this order so Tab goes: fields, Save, Cancel
+            card.TabIndex = 0;
+            btnSave.TabIndex = 1;
+            btnCancel.TabIndex = 2;
+            form.Controls.AddRange(new Control[] { header, card, btnSave, btnCancel });
 
-            form.Controls.Add(layout);
             form.Text = title;
-            form.ClientSize = new Size(400, 320);
             form.FormBorderStyle = FormBorderStyle.FixedDialog;
             form.StartPosition = FormStartPosition.CenterParent;
             form.MaximizeBox = false;
             form.MinimizeBox = false;
             form.AcceptButton = btnSave;
             form.CancelButton = btnCancel;
+            form.ResumeLayout(true);
 
             Fill(RoomType, "SELECT type_name FROM room_types ORDER BY type_name");
             Fill(ViewType, "SELECT view_name FROM view_types ORDER BY view_name");
@@ -100,12 +141,42 @@ namespace hotelReservation.Forms
             return new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
         }
 
-        private static void AddRow(TableLayoutPanel layout, int row, string label, Control input)
+        private static Button NewButton(string text, Point location, int width, Color back, Color fore)
         {
-            input.Dock = DockStyle.Fill;
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
-            layout.Controls.Add(new Label { Text = label, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft }, 0, row);
-            layout.Controls.Add(input, 1, row);
+            var button = new Button
+            {
+                Text = text,
+                Location = location,
+                Size = new Size(width, 40),
+                BackColor = back,
+                ForeColor = fore,
+                FlatStyle = FlatStyle.Flat,
+                Font = new Font("Segoe UI", 10F, FontStyle.Bold),
+                Cursor = Cursors.Hand
+            };
+            button.FlatAppearance.BorderSize = 0;
+            return button;
+        }
+
+        private static void AddRow(GroupBox card, int row, string label, Control input)
+        {
+            int top = 30 + row * 35;
+            var regular = new Font("Segoe UI", 9F);
+
+            card.Controls.Add(new Label
+            {
+                Text = label,
+                Location = new Point(20, top),
+                Size = new Size(108, 25),
+                TextAlign = ContentAlignment.MiddleLeft,
+                Font = regular
+            });
+
+            input.Location = new Point(130, top);
+            input.Width = 290;
+            input.Font = regular;
+            input.TabIndex = row;
+            card.Controls.Add(input);
         }
 
         private static void Fill(ComboBox combo, string sql)

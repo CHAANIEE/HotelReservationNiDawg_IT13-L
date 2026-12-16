@@ -38,8 +38,45 @@ namespace hotelReservation.UserControls
             InitializeComponent();
             SetupGrid();
 
+            // The list refreshes itself, so the manual button is not needed
+            btnRefresh.Visible = false;
+
             // Shows all guests. Changing the dropdown fills the list through its event handler.
             cmbFilter.SelectedIndex = 0;
+        }
+
+        // Reloads the list. The main form can call this when it switches to this page.
+        public void RefreshData()
+        {
+            LoadGuests();
+        }
+
+        // Loads the list the first time the page appears
+        protected override void OnLoad(EventArgs e)
+        {
+            base.OnLoad(e);
+
+            if (!DesignMode)
+                RefreshData();
+        }
+
+        protected override void OnParentChanged(EventArgs e)
+        {
+            base.OnParentChanged(e);
+
+            if (Parent != null)
+            {
+                Parent.Layout -= Parent_Layout;
+                Parent.Layout += Parent_Layout;
+            }
+        }
+
+        // Reloads when the main form calls BringToFront on this page
+        private void Parent_Layout(object sender, LayoutEventArgs e)
+        {
+            if (e.AffectedControl == this && e.AffectedProperty == "ChildIndex"
+                && Parent.Controls.GetChildIndex(this) == 0 && Visible && !DesignMode)
+                RefreshData();
         }
 
         protected override void OnVisibleChanged(EventArgs e)
@@ -48,12 +85,13 @@ namespace hotelReservation.UserControls
 
             // Reload each time the page is opened, so new check-ins and payments appear
             if (Visible && !DesignMode)
-                LoadGuests();
+                RefreshData();
         }
 
+        // Kept because the designer file still refers to it
         private void btnRefresh_Click(object sender, EventArgs e)
         {
-            LoadGuests();
+            RefreshData();
         }
 
         private void txtSearch_TextChanged(object sender, EventArgs e)
@@ -87,8 +125,8 @@ namespace hotelReservation.UserControls
             OpenBill();
         }
 
-        // Opens the bill for the selected guest. The form does the check-out, so the list
-        // reloads only when a check-out was saved.
+        // Opens the bill for the selected guest. The list refreshes whenever the bill closes,
+        // so payments made without checking out also show.
         private void OpenBill()
         {
             CheckedInGuest guest = SelectedGuest;
@@ -101,11 +139,10 @@ namespace hotelReservation.UserControls
 
             using (var form = new frmConfirmcheckout(guest.ReservationId))
             {
-                if (form.ShowDialog(this) != DialogResult.OK)
-                    return;
+                form.ShowDialog(this);
             }
 
-            LoadGuests();
+            RefreshData();
         }
 
         // Reads every checked-in guest and works out what each one owes, then rebuilds the list

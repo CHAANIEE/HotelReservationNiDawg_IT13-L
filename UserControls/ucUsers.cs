@@ -1,5 +1,4 @@
-﻿
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Forms;
@@ -18,13 +17,26 @@ namespace hotelReservation.UserControls
         public ucUsers()
         {
             InitializeComponent();
+
+            // The list refreshes itself, so the manual button is not needed
+            btnRefresh.Visible = false;
+        }
+
+        // Reloads the list. Only administrators can see accounts.
+        public void RefreshData()
+        {
+            if (Session.IsAdmin)
+                LoadUsers();
         }
 
         protected override void OnLoad(EventArgs e)
         {
             base.OnLoad(e);
 
-            if (!DesignMode && !Session.IsAdmin)
+            if (DesignMode)
+                return;
+
+            if (!Session.IsAdmin)
             {
                 Enabled = false;
                 MessageBox.Show(
@@ -32,15 +44,37 @@ namespace hotelReservation.UserControls
                     "Access Denied",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
+                return;
             }
+
+            RefreshData();
+        }
+
+        protected override void OnParentChanged(EventArgs e)
+        {
+            base.OnParentChanged(e);
+
+            if (Parent != null)
+            {
+                Parent.Layout -= Parent_Layout;
+                Parent.Layout += Parent_Layout;
+            }
+        }
+
+        // Reloads when the main form calls BringToFront on this page
+        private void Parent_Layout(object sender, LayoutEventArgs e)
+        {
+            if (e.AffectedControl == this && e.AffectedProperty == "ChildIndex"
+                && Parent.Controls.GetChildIndex(this) == 0 && Visible && !DesignMode)
+                RefreshData();
         }
 
         protected override void OnVisibleChanged(EventArgs e)
         {
             base.OnVisibleChanged(e);
 
-            if (Visible && !DesignMode && Session.IsAdmin)
-                LoadUsers();
+            if (Visible && !DesignMode)
+                RefreshData();
         }
 
         private void txtSearch_TextChanged(object sender, EventArgs e)
@@ -72,16 +106,17 @@ namespace hotelReservation.UserControls
             using (var form = new frmAdduser())
             {
                 if (form.ShowDialog(this) == DialogResult.OK)
-                    LoadUsers();
+                    RefreshData();
             }
         }
 
+        // Kept because the designer file still refers to it
         private void btnRefresh_Click(object sender, EventArgs e)
         {
             if (!RequireAdmin())
                 return;
 
-            LoadUsers();
+            RefreshData();
         }
 
         private void OpenDetails()
@@ -99,9 +134,10 @@ namespace hotelReservation.UserControls
 
             using (var form = new frmAccountdetails(user.UserId))
             {
-                if (form.ShowDialog(this) == DialogResult.OK)
-                    LoadUsers();
+                form.ShowDialog(this);
             }
+
+            RefreshData();
         }
 
         private void LoadUsers()

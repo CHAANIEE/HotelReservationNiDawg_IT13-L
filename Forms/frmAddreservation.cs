@@ -15,14 +15,7 @@ namespace hotelReservation.Forms
         {
             InitializeComponent();
 
-            Text = "Add Reservation";
-            StartPosition = FormStartPosition.CenterParent;
-            AutoSize = true;
-
             cmbGuestName = ReservationData.CreateGuestPicker(txtGuestName);
-
-            txtBookingNo.Text = "Auto-generated";
-            txtBookingNo.ReadOnly = true;
 
             dtpCheckIn.Value = DateTime.Today;
             dtpCheckOut.Value = DateTime.Today.AddDays(1);
@@ -32,7 +25,6 @@ namespace hotelReservation.Forms
             cmbStatus.SelectedIndex = 0;
             cmbStatus.Enabled = false;
 
-            btnSaveReservation.Text = "Add Reservation";
             btnSaveReservation.Click += btnSaveReservation_Click;
 
             dtpCheckIn.ValueChanged += DatesChanged;

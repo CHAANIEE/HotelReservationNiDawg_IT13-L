@@ -206,5 +206,10 @@ namespace hotelReservation.UserControls
 
             return dgvGuests.SelectedRows[0].Tag as GuestData;
         }
+
+        private void ucGuestList_Load(object sender, EventArgs e)
+        {
+
+        }
     }
 }

@@ -43,8 +43,45 @@ namespace hotelReservation.UserControls
             InitializeComponent();
             SetupGrid();
 
+            // The list refreshes itself, so the manual button is not needed
+            btnRefresh.Visible = false;
+
             // Shows all guests. Changing the dropdown fills the list through its event handler.
             cmbFilter.SelectedIndex = 0;
+        }
+
+        // Reloads the list
+        public void RefreshData()
+        {
+            LoadBills();
+        }
+
+        // Loads the list the first time the page appears
+        protected override void OnLoad(EventArgs e)
+        {
+            base.OnLoad(e);
+
+            if (!DesignMode)
+                RefreshData();
+        }
+
+        protected override void OnParentChanged(EventArgs e)
+        {
+            base.OnParentChanged(e);
+
+            if (Parent != null)
+            {
+                Parent.Layout -= Parent_Layout;
+                Parent.Layout += Parent_Layout;
+            }
+        }
+
+        // Reloads when the main form calls BringToFront on this page
+        private void Parent_Layout(object sender, LayoutEventArgs e)
+        {
+            if (e.AffectedControl == this && e.AffectedProperty == "ChildIndex"
+                && Parent.Controls.GetChildIndex(this) == 0 && Visible && !DesignMode)
+                RefreshData();
         }
 
         protected override void OnVisibleChanged(EventArgs e)
@@ -53,12 +90,13 @@ namespace hotelReservation.UserControls
 
             // Reload each time the page is opened, so new bookings and payments appear
             if (Visible && !DesignMode)
-                LoadBills();
+                RefreshData();
         }
 
+        // Kept because the designer file still refers to it
         private void btnRefresh_Click(object sender, EventArgs e)
         {
-            LoadBills();
+            RefreshData();
         }
 
         private void txtSearch_TextChanged(object sender, EventArgs e)
@@ -109,11 +147,9 @@ namespace hotelReservation.UserControls
             using (var form = new frmPayment(bill.BookingRef))
             {
                 form.ShowDialog(this);
-
-                // Reload so the new payment shows in the list
-                if (form.PaymentRecorded)
-                    LoadBills();
             }
+
+            RefreshData();
         }
 
         // Reads every reserved and checked-in guest, works out the full price and balance, then rebuilds the list

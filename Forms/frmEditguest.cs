@@ -16,7 +16,7 @@ namespace hotelReservation.Forms
             _id = guest.Id;
 
             txtGuestId.Text = guest.GuestId;
-            txtFullName.Text = guest.FullName;
+            NameParts.Split(guest.FullName, txtFirstName, txtMiddleName, txtLastName);
             txtPhone.Text = guest.Phone;
             txtEmail.Text = guest.Email;
             txtAddress.Text = guest.Address;
@@ -55,7 +55,7 @@ namespace hotelReservation.Forms
             var guest = new GuestData
             {
                 Id = _id,
-                FullName = txtFullName.Text.Trim(),
+                FullName = NameParts.Join(txtFirstName.Text, txtMiddleName.Text, txtLastName.Text),
                 Phone = txtPhone.Text.Trim(),
                 Email = txtEmail.Text.Trim(),
                 Address = txtAddress.Text.Trim(),

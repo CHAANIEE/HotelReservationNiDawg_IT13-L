@@ -1,11 +1,12 @@
-﻿using System;
+﻿using hotelReservation.Data;
+using MySql.Data.MySqlClient;
+using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
-using MySql.Data.MySqlClient;
-using hotelReservation.Data;
 
 namespace hotelReservation.Forms
 {
@@ -16,18 +17,17 @@ namespace hotelReservation.Forms
             InitializeComponent();
 
             GuestHelper.LoadLookups(cmbIdType, cmbGuestType, cmbCorporate);
-            txtGuestId.Text = "Auto-generated";
             txtTotalStays.Text = "0";
             dtpDateOfBirth.Checked = false;
 
-            btnSaveGuest.Click += btnSaveGuest_Click;
+            btnSaveGuest.Click += BtnSaveGuest_Click;
         }
 
-        private void btnSaveGuest_Click(object sender, EventArgs e)
+        private void BtnSaveGuest_Click(object sender, EventArgs e)
         {
             var guest = new GuestData
             {
-                FullName = txtFullName.Text.Trim(),
+                FullName = NameParts.Join(txtFirstName.Text, txtMiddleName.Text, txtLastName.Text),
                 Phone = txtPhone.Text.Trim(),
                 Email = txtEmail.Text.Trim(),
                 Address = txtAddress.Text.Trim(),
@@ -87,9 +87,7 @@ namespace hotelReservation.Forms
         private static void LoadIdTypes(ComboBox combo)
         {
             object value = DbHelper.Scalar("SELECT COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='guests' AND COLUMN_NAME='id_type'");
-            byte[] bytes = value as byte[];
-            string columnType = bytes != null ? Encoding.UTF8.GetString(bytes) : Convert.ToString(value);
-
+            string columnType = value is byte[] bytes ? Encoding.UTF8.GetString(bytes) : Convert.ToString(value);
             combo.Items.Clear();
 
             if (columnType.StartsWith("enum", StringComparison.OrdinalIgnoreCase))
@@ -160,7 +158,7 @@ namespace hotelReservation.Forms
         private static bool IsValid(GuestData guest)
         {
             if (guest.FullName.Length == 0)
-                return Warn("Please enter the guest's full name.");
+                return Warn("Please enter the guest's first and last name.");
 
             if (guest.FullName.Length > 120 || guest.Phone.Length > 30 || guest.Email.Length > 100 ||
                 guest.Address.Length > 255 || guest.Nationality.Length > 50 || guest.IdNumber.Length > 60)
@@ -192,6 +190,50 @@ namespace hotelReservation.Forms
         {
             MessageBox.Show(message, "Check Guest Details", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return false;
+        }
+    }
+
+    // Splits and joins the single full_name column. Also used by frmEditguest.
+    internal static class NameParts
+    {
+        private static readonly string[] Particles = { "de", "del", "dela", "delos", "la", "los", "san", "santa", "van", "von" };
+        private static readonly string[] Suffixes = { "jr", "jr.", "sr", "sr.", "ii", "iii", "iv" };
+
+        public static string Join(string first, string middle, string last)
+        {
+            if (string.IsNullOrWhiteSpace(first) || string.IsNullOrWhiteSpace(last))
+                return ""; // the existing check then asks for the name
+
+            string all = first + " " + middle + " " + last;
+            return string.Join(" ", all.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries));
+        }
+
+        public static void Split(string fullName, TextBox first, TextBox middle, TextBox last)
+        {
+            List<string> words = (fullName ?? "").Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).ToList();
+            string suffix = "";
+
+            if (words.Count > 2 && Suffixes.Contains(words.Last().ToLowerInvariant()))
+            {
+                suffix = " " + words.Last();
+                words.RemoveAt(words.Count - 1);
+            }
+
+            last.Text = words.Count > 1 ? TakeSurname(words) + suffix : "";
+            middle.Text = words.Count > 1 ? TakeSurname(words) : "";
+            first.Text = string.Join(" ", words);
+        }
+
+        // Takes the last surname off the list, including words like "Dela" or "De la"
+        private static string TakeSurname(List<string> words)
+        {
+            int start = words.Count - 1;
+            while (start > 1 && Particles.Contains(words[start - 1].ToLowerInvariant()))
+                start--;
+
+            string surname = string.Join(" ", words.Skip(start));
+            words.RemoveRange(start, words.Count - start);
+            return surname;
         }
     }
 }
