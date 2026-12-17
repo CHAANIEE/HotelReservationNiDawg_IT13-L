@@ -245,7 +245,6 @@
     <Compile Include="Forms\frmPayment.Designer.cs">
       <DependentUpon>frmPayment.cs</DependentUpon>
     </Compile>
-    <Compile Include="GenerateAdminPassword.cs" />
     <Compile Include="Helpers\FolioService.cs" />
     <Compile Include="Helpers\PasswordHasher.cs" />
     <Compile Include="Helpers\Session.cs" />
@@ -253,25 +252,10 @@
     <Compile Include="Helpers\Validator.cs" />
     <Compile Include="Interfaces\IPayable.cs" />
     <Compile Include="Interfaces\IRateStrategy.cs" />
-    <Compile Include="Managers\BillingManager.cs" />
-    <Compile Include="Managers\CheckInManager.cs" />
-    <Compile Include="Managers\CheckOutManager.cs" />
-    <Compile Include="Managers\GuestManager.cs" />
-    <Compile Include="Managers\RateManager.cs" />
-    <Compile Include="Managers\ReservationManager.cs" />
-    <Compile Include="Managers\RoomManager.cs" />
-    <Compile Include="Models\DeluxeRoom.cs" />
     <Compile Include="Models\Enums.cs" />
     <Compile Include="Models\FrontDeskStaff.cs" />
-    <Compile Include="Models\Guest.cs" />
     <Compile Include="Models\HotelManager.cs" />
     <Compile Include="Models\Payment.cs" />
-    <Compile Include="Models\RateConfiguration.cs" />
-    <Compile Include="Models\Reservation.cs" />
-    <Compile Include="Models\Room.cs" />
-    <Compile Include="Models\RoomType.cs" />
-    <Compile Include="Models\StandardRoom.cs" />
-    <Compile Include="Models\Suite.cs" />
     <Compile Include="Models\User.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />

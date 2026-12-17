@@ -17,7 +17,6 @@ namespace hotelReservation.Forms
             InitializeComponent();
 
             GuestHelper.LoadLookups(cmbIdType, cmbGuestType, cmbCorporate);
-            txtTotalStays.Text = "0";
             dtpDateOfBirth.Checked = false;
 
             btnSaveGuest.Click += BtnSaveGuest_Click;
