@@ -19,6 +19,7 @@ namespace hotelReservation.UserControls
         // One reservation's bill as shown in the list
         private class GuestBill
         {
+            public decimal RequiredDownpayment { get; set; }
             public int ReservationId { get; set; }
             public string BookingRef { get; set; }
             public string GuestName { get; set; }
@@ -32,7 +33,21 @@ namespace hotelReservation.UserControls
 
             public bool HasRoom { get { return !string.IsNullOrEmpty(RoomNumbers); } }
             public bool HasBalance { get { return Balance > 0m; } }
-            public bool IsReserved { get { return Status == "Confirmed"; } }
+
+            public bool IsPending
+            {
+                get { return Status == "PendingPayment" || Status == "Pending"; }
+            }
+
+            public bool IsReserved
+            {
+                get { return Status == "Confirmed"; }
+            }
+
+            public bool IsCheckedIn
+            {
+                get { return Status == "CheckedIn"; }
+            }
         }
 
         // Every reserved or checked-in guest. The grid shows the part that matches the filters.
@@ -168,7 +183,7 @@ namespace hotelReservation.UserControls
                     "JOIN guests g ON g.guest_id = r.guest_id " +
                     "LEFT JOIN reservation_rooms rr ON rr.reservation_id = r.reservation_id " +
                     "LEFT JOIN rooms rm ON rm.room_id = rr.room_id " +
-                    "WHERE r.status IN ('Confirmed', 'CheckedIn') " +
+                    "WHERE r.status IN ('PendingPayment', 'Pending', 'Confirmed', 'CheckedIn') " +
                     "GROUP BY r.reservation_id, r.booking_ref, r.status, g.full_name, r.check_in_date, r.check_out_date " +
                     "ORDER BY r.check_in_date, g.full_name");
 
@@ -183,13 +198,22 @@ namespace hotelReservation.UserControls
                     int reservationId = Convert.ToInt32(row["reservation_id"]);
 
                     // Same bill rules as the check-out and payment windows
+                    DateTime checkIn = Convert.ToDateTime(row["check_in_date"]);
+                    DateTime checkOut = Convert.ToDateTime(row["check_out_date"]);
+
                     StayBill bill = StayBill.Calculate(
-                        Convert.ToDateTime(row["check_in_date"]),
-                        Convert.ToDateTime(row["check_out_date"]),
+                        checkIn,
+                        checkOut,
                         Convert.ToDecimal(row["weekday_rate"]),
                         Convert.ToDecimal(row["weekend_rate"]),
                         ValueOrZero(extras, reservationId),
                         ValueOrZero(payments, reservationId));
+
+                    int nights = (checkOut - checkIn).Days;
+
+                    decimal downpaymentRate = nights == 1 ? 0.30m : 0.20m;
+
+                    decimal requiredDownpayment = bill.TotalCharges * downpaymentRate;
 
                     _bills.Add(new GuestBill
                     {
@@ -201,6 +225,7 @@ namespace hotelReservation.UserControls
                         CheckIn = Convert.ToDateTime(row["check_in_date"]),
                         CheckOut = Convert.ToDateTime(row["check_out_date"]),
                         FullPrice = bill.TotalCharges,
+                        RequiredDownpayment = requiredDownpayment,
                         Paid = bill.Paid,
                         Balance = bill.Balance
                     });
@@ -235,15 +260,17 @@ namespace hotelReservation.UserControls
                     continue;
 
                 int index = dgvBills.Rows.Add(
-                    bill.BookingRef,
-                    bill.GuestName,
-                    bill.HasRoom ? bill.RoomNumbers : "None",
-                    bill.IsReserved ? "Reserved" : "Checked-In",
-                    bill.CheckIn.ToString("MMM dd, yyyy"),
-                    bill.CheckOut.ToString("MMM dd, yyyy"),
-                    bill.HasRoom ? FolioService.Peso(bill.FullPrice) : "Assign a room",
-                    FolioService.Peso(bill.Paid),
-                    bill.HasRoom ? FolioService.Peso(bill.Balance) : "-");
+                bill.BookingRef,
+                bill.GuestName,
+                bill.HasRoom ? bill.RoomNumbers : "None",
+                bill.IsPending ? "Pending" :
+                bill.IsReserved ? "Confirmed" : "Checked-In",
+                bill.CheckIn.ToString("MMM dd, yyyy"),
+                bill.CheckOut.ToString("MMM dd, yyyy"),
+                bill.HasRoom ? FolioService.Peso(bill.FullPrice) : "Assign a room",
+                bill.HasRoom ? FolioService.Peso(bill.RequiredDownpayment) : "-",
+                FolioService.Peso(bill.Paid),
+                bill.HasRoom ? FolioService.Peso(bill.Balance) : "-");
 
                 dgvBills.Rows[index].Tag = bill;
                 shown++;
@@ -310,8 +337,9 @@ namespace hotelReservation.UserControls
             AddColumn("Check-In", 100, false);
             AddColumn("Check-Out", 100, false);
             AddColumn("Full Price", 110, true);
-            AddColumn("Paid", 100, true);
-            AddColumn("Balance Due", 110, true);
+            AddColumn("Required DP", 120, true);
+            AddColumn("Paid", 90, true);
+            AddColumn("Balance Due", 100, true);
         }
 
         private void AddColumn(string header, int fillWeight, bool alignRight)
@@ -332,7 +360,7 @@ namespace hotelReservation.UserControls
             if (filter == FilterReserved && !bill.IsReserved)
                 return false;
 
-            if (filter == FilterCheckedIn && bill.IsReserved)
+            if (filter == FilterCheckedIn && !bill.IsCheckedIn)
                 return false;
 
             if (filter == FilterBalanceDue && !bill.HasBalance)

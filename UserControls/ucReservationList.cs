@@ -154,7 +154,7 @@ namespace hotelReservation.UserControls
                     CheckIn = Convert.ToDateTime(row["check_in_date"]),
                     CheckOut = Convert.ToDateTime(row["check_out_date"]),
                     Guests = Convert.ToInt32(row["adults"]),
-                    Status = row["status"].ToString().Replace("CheckedIn", "Checked-In").Replace("CheckedOut", "Checked-Out")
+                    Status = row["status"].ToString().Replace("PendingPayment", "Pending").Replace("CheckedIn", "Checked-In").Replace("CheckedOut", "Checked-Out")
                 });
             }
         }

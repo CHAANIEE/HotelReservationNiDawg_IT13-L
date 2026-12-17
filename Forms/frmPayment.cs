@@ -1,11 +1,12 @@
-﻿using System;
+﻿using hotelReservation.Data;
+using hotelReservation.Helpers;
+using MySql.Data.MySqlClient;
+using System;
+using System.Data;
 using System.Drawing;
 using System.Linq;
 using System.Text;
 using System.Windows.Forms;
-using MySql.Data.MySqlClient;
-using hotelReservation.Data;
-using hotelReservation.Helpers;
 
 namespace hotelReservation.Forms
 {
@@ -176,6 +177,65 @@ namespace hotelReservation.Forms
                 MessageBox.Show("Payment could not be recorded. " + ex.Message, "Database Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
+
+            }
+            // AUTOMATIC RESERVATION CONFIRMATION
+            try
+            {
+                int reservationId = _folio.ReservationId;
+
+                DataTable reservationInfo = DbHelper.GetTable(
+                    "SELECT check_in_date, check_out_date " +
+                    "FROM reservations WHERE reservation_id = " + reservationId);
+
+                if (reservationInfo.Rows.Count > 0)
+                {
+                    DateTime checkIn = Convert.ToDateTime(
+                        reservationInfo.Rows[0]["check_in_date"]);
+
+                    DateTime checkOut = Convert.ToDateTime(
+                        reservationInfo.Rows[0]["check_out_date"]);
+
+                    int nights = (checkOut - checkIn).Days;
+
+                    decimal rate = nights == 1 ? 0.30m : 0.20m;
+
+                    decimal requiredDP = _folio.TotalCharges * rate;
+
+                    DataTable paidTable = DbHelper.GetTable(
+                        "SELECT COALESCE(SUM(amount), 0) AS total_paid " +
+                        "FROM payments WHERE reservation_id = " + reservationId);
+
+                    decimal totalPaid = Convert.ToDecimal(
+                        paidTable.Rows[0]["total_paid"]);
+
+                    if (totalPaid >= requiredDP)
+                    {
+                        // 1. Confirm the reservation
+                        DbHelper.Execute(
+                            "UPDATE reservations SET status = 'Confirmed' " +
+                            "WHERE reservation_id = @id " +
+                            "AND status IN ('PendingPayment', 'Pending')",
+                            new MySqlParameter("@id", reservationId));
+
+                        // 2. Automatically change the assigned room to RESERVED
+                        DbHelper.Execute(
+                            "UPDATE rooms r " +
+                            "INNER JOIN reservation_rooms rr ON rr.room_id = r.room_id " +
+                            "INNER JOIN room_status rs ON UPPER(rs.status_name) = 'RESERVED' " +
+                            "SET r.room_status_id = rs.room_status_id " +
+                            "WHERE rr.reservation_id = @id",
+                            new MySqlParameter("@id", reservationId));
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Payment was saved, but automatic confirmation failed: " + ex.Message,
+                    "Confirmation Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
             }
 
             PaymentRecorded = true;

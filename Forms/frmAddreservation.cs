@@ -21,10 +21,9 @@ namespace hotelReservation.Forms
             dtpCheckOut.Value = DateTime.Today.AddDays(1);
 
             cmbStatus.Items.Clear();
-            cmbStatus.Items.Add("Confirmed");
+            cmbStatus.Items.Add("Pending");
             cmbStatus.SelectedIndex = 0;
             cmbStatus.Enabled = false;
-
             btnSaveReservation.Click += btnSaveReservation_Click;
 
             dtpCheckIn.ValueChanged += DatesChanged;
@@ -192,7 +191,7 @@ namespace hotelReservation.Forms
                     {
                         long reservationId;
 
-                        using (var command = new MySqlCommand("INSERT INTO reservations (booking_ref,guest_id,rate_plan_id,check_in_date,check_out_date,adults,status,created_by) VALUES (@ref,@guest,@plan,@in,@out,@adults,'Confirmed',@user)", connection, transaction))
+                        using (var command = new MySqlCommand("INSERT INTO reservations (booking_ref,guest_id,rate_plan_id,check_in_date,check_out_date,adults,status,created_by) VALUES (@ref,@guest,@plan,@in,@out,@adults,'PendingPayment',@user)", connection, transaction))
                         {
                             command.Parameters.AddWithValue("@ref", bookingNo);
                             command.Parameters.AddWithValue("@guest", guestId);
